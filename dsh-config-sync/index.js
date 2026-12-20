@@ -615,7 +615,7 @@ function resolveSchemaValue(schema, value) {
 }
 
 function schemaObjectDefaults(schema) {
-  if (!isObject(schema) || !isObject(schema.dict)) return undefined
+  if (!schema || !schema.dict || typeof schema.dict !== 'object') return undefined
   const defaults = {}
   for (const [field, fieldSchema] of Object.entries(schema.dict)) {
     if (isObject(fieldSchema?.meta) && Object.hasOwn(fieldSchema.meta, 'default')) {
