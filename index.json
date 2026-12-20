@@ -146,7 +146,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/BoffeeH/dsh-plugins",
-            "commit": "523531615a7eec3a4a2f5669f6b7e9e6362b635b",
+            "commit": "34e48d1e3a2fb9b7290ece37fb2a73bcf8d6e8e9",
             "path": "dsh-config-sync"
           },
           "engines": {
