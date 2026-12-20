@@ -597,6 +597,7 @@ function filterPluginFields(fields) {
   for (const [field, value] of Object.entries(fields)) {
     if (value === undefined || isLoaderExpressionValue(value)) continue
     if (isSensitivePluginField(field) || isDevicePluginField(field)) continue
+    if (isObject(value) && Object.keys(value).length === 0) continue
     output[field] = value
   }
   return output
@@ -1233,11 +1234,20 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
       const localValue = local.fields[field]
       let remoteValue = remote[field]
       let remoteIsDefault = false
+      let remoteAvailable = remoteHas
       if (!remoteHas) {
-        if (!localHas || !Object.hasOwn(local.defaults, field)) continue
-        if (deepEqual(localValue, local.defaults[field])) continue
-        remoteValue = local.defaults[field]
-        remoteIsDefault = true
+        if (!localHas) continue
+        if (Object.hasOwn(local.defaults, field)) {
+          if (deepEqual(localValue, local.defaults[field])) continue
+          remoteValue = local.defaults[field]
+          remoteIsDefault = true
+          remoteAvailable = true
+        } else {
+          // Settings without a schema default are unset in the repository
+          // until the local value is uploaded.
+          remoteValue = undefined
+          remoteAvailable = true
+        }
       } else if (localHas && deepEqual(localValue, remoteValue)) {
         continue
       }
@@ -1249,9 +1259,11 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
         title: label,
         subtitle: plugin.title,
         local: localHas ? formatGenericSetting(localValue) : '未设置',
-        remote: remoteHas ? formatGenericSetting(remoteValue) : `默认（${formatGenericSetting(remoteValue)}）`,
+        remote: remoteHas
+          ? formatGenericSetting(remoteValue)
+          : (remoteIsDefault ? `默认（${formatGenericSetting(remoteValue)}）` : '未设置'),
         severity: severityFor(localHas ? localValue : undefined, remoteValue),
-        choiceLabels: presentChoiceLabels(localHas, remoteHas || remoteIsDefault),
+        choiceLabels: presentChoiceLabels(localHas, remoteAvailable),
       }, {
         type: 'config-edit',
         target: { patchId: targetRow.patchId, packageName: targetRow.packageName },
