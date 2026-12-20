@@ -19,60 +19,61 @@ window.__ModuleLoader__.load({
 
     const zh = {
       'panel.title': '个人配置同步',
-      'main.subtitle': '在新电脑上恢复插件和设置，比较本机和仓库的差异，或把本机白名单配置上传到仓库。',
-      'repo.connected': '已连接仓库：',
-      'repo.unknown': '未设置仓库',
+      'main.subtitle': '在新电脑上恢复插件和设置，比较本机和云端配置的差异，或把本机当前配置保存到云端。',
+      'repo.connected': '已连接配置地址：',
+      'repo.unknown': '未设置配置地址',
       'status.idle': '未同步',
       'status.synced': '已同步',
       'status.differences': '有差异',
       'status.conflict': '有冲突',
-      'status.error': '仓库无法访问',
-      'hint.initial': '点“检查差异”，看看这台电脑和仓库哪里不一样。',
+      'status.error': '云端配置无法访问',
+      'hint.initial': '点“检查差异”，看看这台电脑和云端配置哪里不一样。',
       'hint.readOnly': '检查只读取和比较，不会改动这台电脑；选好之后还要再确认一次才会应用。',
       'action.check': '检查差异',
-      'action.restore': '从仓库恢复',
+      'action.restore': '从云端恢复',
       'action.advanced': '高级设置',
       'action.retry': '重试',
       'action.apply': '应用选择',
       'action.applyLocalAll': '全部用本机',
-      'action.applyRemoteAll': '全部用仓库',
-      'action.upload': '上传本机到仓库',
-      'action.uploadTitle': '把本机当前的白名单配置写入仓库并推送；需要 Git 推送权限',
-      'action.uploadNeedCheck': '先检查差异；有本机差异时才能上传',
+      'action.applyRemoteAll': '全部用云端配置',
+      'action.upload': '保存到云端',
+      'action.uploadTitle': '把本机当前配置保存到云端；需要 Git 推送权限',
+      'action.uploadNeedCheck': '先检查差异；有本机差异时才能保存到云端',
       'action.save': '保存',
-      'action.checkTitle': '读取仓库并比较，不会改动这台电脑',
+      'action.checkTitle': '读取云端配置并比较，不会改动这台电脑',
       'action.restoreTitle': '第一次在新电脑上恢复时使用；同样只读取和比较，确认后才应用',
       'loading.state': '正在读取同步状态…',
       'loading.check': '正在检查差异…',
       'loading.apply': '正在应用…',
-      'loading.upload': '正在上传…',
+      'loading.upload': '正在保存到云端…',
       'loading.save': '正在保存…',
-      'error.title': '仓库无法访问',
-      'error.fallback': '暂时读不到仓库里的同步内容。',
-      'error.hint': '请检查网络，或确认仓库地址；如果是私有仓库，第一版暂不支持。',
+      'error.title': '云端配置无法访问',
+      'error.fallback': '暂时读不到云端配置里的同步内容。',
+      'error.hint': '请检查网络，或确认配置地址；私有配置暂不支持。',
       'error.loadTitle': '读取同步状态失败',
       'error.loadHint': '请稍后重试；如果一直失败，可以刷新页面再试。',
       'error.checkTitle': '检查没有完成',
-      'error.checkHint': '请检查网络，或确认仓库地址后再重试。',
+      'error.checkHint': '请检查网络，或确认配置地址后再重试。',
       'error.network': '网络连接失败',
       'error.invalidResponse': '返回的内容看不懂',
       'state.loadFailed': '读取同步状态失败：{detail}',
       'state.loadFailedGeneric': '读取同步状态失败，请重试。',
       'check.failed': '检查差异失败：{detail}',
       'check.failedGeneric': '检查差异失败，请稍后重试。',
+      'check.timeout': '检查超时了，请稍后重试。',
       'live.found': '检查完成，发现 {count} 项差异。',
       'live.upToDate': '检查完成，已是最新。',
       'live.applyPartial': '有 {count} 项没有应用成功，请查看结果。',
-      'live.uploaded': '已上传本机配置到仓库。',
-      'diff.title': '本机和仓库的设置不一样，请选择保留哪一个',
-      'diff.subtitle': '只显示有差异的项目；没选的项目会保持本机现状。',
+      'live.uploaded': '已保存本机配置到云端。',
+      'diff.title': '本机和云端配置的设置不一样，请选择保留哪一个',
+      'diff.subtitle': '差异项默认保留本机；只有选为“用云端配置”的项目才会应用。',
       'diff.tableAria': '{group} 差异对比',
       'diff.col.item': '设置项',
       'diff.col.local': '本机（这台电脑）',
-      'diff.col.remote': '仓库（云端）',
+      'diff.col.remote': '云端配置',
       'diff.col.choice': '选择',
       'diff.local': '用本机',
-      'diff.remote': '用仓库',
+      'diff.remote': '用云端配置',
       'diff.unset': '未设置',
       'diff.untitled': '未命名项目',
       'diff.fallbackGroup': '其他设置',
@@ -81,11 +82,12 @@ window.__ModuleLoader__.load({
       'diff.choiceAria': '{title}：{action}',
       'diff.clearChoice': '再次点击可取消选择',
       'diff.needChoice': '先选择要保留哪一项',
-      'diff.selectionSummary': '已选择用仓库的 {remote} 项、保留本机的 {local} 项、未处理 {unhandled} 项。',
+      'diff.needRemote': '至少选一项“用云端配置”后才能应用选择',
+      'diff.selectionSummary': '已选择用云端配置的 {remote} 项、保留本机的 {local} 项、未处理 {unhandled} 项。',
       'diff.upToDate': '已是最新，没有需要处理的差异。',
       'confirm.title': '确认应用选择',
       'confirm.description': '应用后，下面这些选择会写入这台电脑；未处理的项目保持本机现状。',
-      'confirm.stat.remote': '已选择用仓库的 {count} 项',
+      'confirm.stat.remote': '已选择用云端配置的 {count} 项',
       'confirm.stat.local': '保留本机的 {count} 项',
       'confirm.stat.unhandled': '未处理 {count} 项',
       'confirm.pluginOps': '涉及插件：',
@@ -100,18 +102,18 @@ window.__ModuleLoader__.load({
       'confirm.applying': '正在应用…',
       'confirm.applyFailed': '应用失败：{detail}',
       'confirm.applyFailedGeneric': '应用失败，请重试。',
-      'confirm.uploadTitle': '确认上传本机配置',
-      'confirm.uploadDescription': '将把本机当前的白名单配置写入公开仓库并推送；仓库里多出的插件或本机没有的设置不会被删除。',
-      'confirm.uploadChanges': '本机与仓库有 {count} 项不同；上传会按本机当前已有的值整体写入，不按上面逐项的“用本机/用仓库”选择。',
-      'confirm.uploadNoDiff': '当前没有检测到设置差异；如果本机有新增插件，上传会把它们加入仓库。',
-      'confirm.uploadTip1': '需要这台电脑有 GitHub 推送权限（Git 凭据）。',
-      'confirm.uploadTip2': '不会上传密钥、登录态、会话、附件或插件本地账本。',
-      'confirm.uploadTip3': '自建插件的代码和版本不会自动上传；仓库里多出的插件也不会被删除。',
-      'confirm.uploadTip4': '上传前会从仓库重新读取最新内容，避免覆盖别人刚提交的改动。',
-      'confirm.upload': '确认上传',
-      'confirm.uploading': '正在上传…',
-      'confirm.uploadFailed': '上传失败：{detail}',
-      'confirm.uploadFailedGeneric': '上传失败，请重试。',
+      'confirm.uploadTitle': '确认保存本机配置到云端',
+      'confirm.uploadDescription': '将把本机当前配置保存到云端；云端配置里多出的插件或本机已删除的设置会按本机快照移除。',
+      'confirm.uploadChanges': '本机与云端配置有 {count} 项不同；保存会按本机当前已有的值整体写入，不按上面逐项的“保留本机/用云端配置”选择。',
+      'confirm.uploadNoDiff': '当前没有检测到设置差异；如果本机有新增插件，保存会把它们加入云端配置。',
+      'confirm.uploadTip1': '保存到云端需要这台电脑有 GitHub 推送权限（Git 凭据）。',
+      'confirm.uploadTip2': '不会保存密钥、登录态、会话、附件或插件本地账本。',
+      'confirm.uploadTip3': '自建插件的代码不会自动发布；保存时会把版本和来源对应到插件来源中该版本的内容。云端配置里多出的插件会按本机快照移除。',
+      'confirm.uploadTip4': '保存前会从云端重新读取最新内容，避免覆盖别人刚提交的改动。',
+      'confirm.upload': '保存到云端',
+      'confirm.uploading': '正在保存到云端…',
+      'confirm.uploadFailed': '保存失败：{detail}',
+      'confirm.uploadFailedGeneric': '保存失败，请重试。',
       'result.title': '应用结果',
       'result.titleLast': '上次应用结果',
       'result.failures': '未完成的项目',
@@ -121,14 +123,14 @@ window.__ModuleLoader__.load({
       'result.remaining': '还有 {count} 项差异需要处理，请继续选择。',
       'result.fallbackSummary': '已应用 {applied} 项，本机保留 {keptLocal} 项，未处理 {unhandled} 项。',
       'advanced.title': '高级设置',
-      'advanced.repoUrl': '数据仓库地址',
+      'advanced.repoUrl': '配置地址',
       'advanced.branch': '分支',
-      'advanced.pluginRepo': '插件仓库地址',
-      'advanced.pluginRepoHelp': '这里只显示；三个自建插件的固定提交和目录写在 Config/sync.json 里，恢复时会从该仓库安装。',
+      'advanced.pluginRepo': '插件来源地址',
+      'advanced.pluginRepoHelp': '这里只显示。自建插件的版本、提交和目录写在 Config/sync.json 里；保存到云端时会按本机版本更新来源，恢复时从该来源安装。',
       'advanced.syncAgents': '同步全局 AGENTS.md',
       'advanced.syncAgentsHelp': '关闭时不会比较或写入全局 AGENTS.md；工作区里的 AGENTS.md 不同步。',
-      'advanced.syncAgentsUnavailable': '仓库里还没有全局 AGENTS.md；先放入内容后才会出现差异。',
-      'advanced.note': '检查是只读的；点“上传本机到仓库”并确认后，才会把本机白名单配置写入仓库并推送。',
+      'advanced.syncAgentsUnavailable': '云端配置里还没有全局 AGENTS.md；先放入内容后才会出现差异。',
+      'advanced.note': '检查是只读的；点“保存到云端”并确认后，才会把本机配置保存到云端。',
       'advanced.saved': '已保存',
       'advanced.savedRecheck': '已保存，请重新检查差异',
       'advanced.saveFailed': '保存失败：{detail}',
@@ -139,60 +141,61 @@ window.__ModuleLoader__.load({
 
     const en = {
       'panel.title': 'Personal config sync',
-      'main.subtitle': 'Restore plugins and settings on a new computer, compare this computer with the repository, or upload this computer’s whitelisted configuration.',
-      'repo.connected': 'Connected repository: ',
-      'repo.unknown': 'No repository set',
+      'main.subtitle': 'Restore plugins and settings on a new computer, compare this computer with the cloud configuration, or save this computer’s current configuration to the cloud.',
+      'repo.connected': 'Connected config address: ',
+      'repo.unknown': 'No config address set',
       'status.idle': 'Not synced',
       'status.synced': 'Synced',
       'status.differences': 'Differences',
       'status.conflict': 'Conflicts',
-      'status.error': 'Repository unavailable',
-      'hint.initial': 'Click “Check differences” to see what differs between this computer and the repository.',
+      'status.error': 'Cloud configuration unavailable',
+      'hint.initial': 'Click “Check differences” to see what differs between this computer and the cloud configuration.',
       'hint.readOnly': 'Checking only reads and compares; nothing on this computer changes until you confirm.',
       'action.check': 'Check differences',
-      'action.restore': 'Restore from repository',
+      'action.restore': 'Restore from cloud',
       'action.advanced': 'Advanced settings',
       'action.retry': 'Retry',
       'action.apply': 'Apply selections',
       'action.applyLocalAll': 'Use local for all',
-      'action.applyRemoteAll': 'Use repository for all',
-      'action.upload': 'Upload local to repository',
-      'action.uploadTitle': 'Write this computer’s current whitelisted configuration to the repository and push it. Git push access is required.',
-      'action.uploadNeedCheck': 'Check differences first; upload is available once local differences exist.',
+      'action.applyRemoteAll': 'Use cloud config for all',
+      'action.upload': 'Save to cloud',
+      'action.uploadTitle': 'Save this computer’s current configuration to the cloud. Git push access is required.',
+      'action.uploadNeedCheck': 'Check differences first; save is available once local differences exist.',
       'action.save': 'Save',
-      'action.checkTitle': 'Read the repository and compare; nothing is changed',
+      'action.checkTitle': 'Read the cloud configuration and compare; nothing is changed',
       'action.restoreTitle': 'For first-time restore on a new computer. It only reads and compares; you confirm before anything is applied.',
       'loading.state': 'Loading sync status…',
       'loading.check': 'Checking for differences…',
       'loading.apply': 'Applying…',
-      'loading.upload': 'Uploading…',
+      'loading.upload': 'Saving to cloud…',
       'loading.save': 'Saving…',
-      'error.title': 'Repository unavailable',
-      'error.fallback': 'Could not read the sync content from the repository.',
-      'error.hint': 'Check your network or the repository address. Private repositories are not supported in this first version.',
+      'error.title': 'Cloud configuration unavailable',
+      'error.fallback': 'Could not read the sync content from the cloud configuration.',
+      'error.hint': 'Check your network or the config address. Private configuration is not supported in this first version.',
       'error.loadTitle': 'Could not load sync status',
       'error.loadHint': 'Try again in a moment. If it keeps failing, refresh the page.',
       'error.checkTitle': 'Check did not finish',
-      'error.checkHint': 'Check your network or the repository address, then try again.',
+      'error.checkHint': 'Check your network or the config address, then try again.',
       'error.network': 'Network request failed',
       'error.invalidResponse': 'Unexpected response from the server',
       'state.loadFailed': 'Could not load sync status: {detail}',
       'state.loadFailedGeneric': 'Could not load sync status. Please try again.',
       'check.failed': 'Could not check for differences: {detail}',
       'check.failedGeneric': 'Could not check for differences. Please try again.',
+      'check.timeout': 'The check timed out. Please try again in a moment.',
       'live.found': 'Check complete: {count} to review.',
       'live.upToDate': 'Check complete: everything is up to date.',
       'live.applyPartial': '{count} items were not applied; see the result below.',
-      'live.uploaded': 'Local configuration uploaded to the repository.',
-      'diff.title': 'This computer and the repository differ. Choose which to keep.',
-      'diff.subtitle': 'Only differences are shown. Items you do not choose stay as they are on this computer.',
+      'live.uploaded': 'Saved local configuration to the cloud.',
+      'diff.title': 'This computer and the cloud configuration differ. Choose which to keep.',
+      'diff.subtitle': 'Differences default to keeping this computer. Only items selected to use the cloud configuration are applied.',
       'diff.tableAria': '{group} differences',
       'diff.col.item': 'Setting',
       'diff.col.local': 'This computer (local)',
-      'diff.col.remote': 'Repository (cloud)',
+      'diff.col.remote': 'Cloud configuration',
       'diff.col.choice': 'Choose',
       'diff.local': 'Use local',
-      'diff.remote': 'Use repository',
+      'diff.remote': 'Use cloud configuration',
       'diff.unset': 'Not set',
       'diff.untitled': 'Untitled item',
       'diff.fallbackGroup': 'Other settings',
@@ -201,11 +204,12 @@ window.__ModuleLoader__.load({
       'diff.choiceAria': '{title}: {action}',
       'diff.clearChoice': 'Click again to clear this choice',
       'diff.needChoice': 'Choose at least one item first',
-      'diff.selectionSummary': 'From repository: {remote}; kept local: {local}; not handled: {unhandled}.',
+      'diff.needRemote': 'Choose at least one item to use the cloud configuration first',
+      'diff.selectionSummary': 'From cloud configuration: {remote}; kept local: {local}; not handled: {unhandled}.',
       'diff.upToDate': 'Everything is up to date. No differences to handle.',
       'confirm.title': 'Confirm selections',
       'confirm.description': 'These choices will be written to this computer. Items you do not handle stay as they are.',
-      'confirm.stat.remote': 'Selected from repository: {count}',
+      'confirm.stat.remote': 'Selected from cloud: {count}',
       'confirm.stat.local': 'Kept local: {count}',
       'confirm.stat.unhandled': 'Not handled: {count}',
       'confirm.pluginOps': 'Plugin actions:',
@@ -220,18 +224,18 @@ window.__ModuleLoader__.load({
       'confirm.applying': 'Applying…',
       'confirm.applyFailed': 'Apply failed: {detail}',
       'confirm.applyFailedGeneric': 'Apply failed. Please try again.',
-      'confirm.uploadTitle': 'Confirm local upload',
-      'confirm.uploadDescription': 'This computer’s current whitelisted configuration will be written to the public repository and pushed. Plugins or settings that exist only in the repository are not deleted.',
-      'confirm.uploadChanges': '{count} items differ between this computer and the repository; upload writes local values as a whole, not the per-row choices above.',
-      'confirm.uploadNoDiff': 'No setting differences were detected; if this computer has newly installed plugins, upload adds them to the repository.',
-      'confirm.uploadTip1': 'This computer needs GitHub push access (Git credentials).',
-      'confirm.uploadTip2': 'Keys, login state, sessions, attachments and plugin local ledgers are never uploaded.',
-      'confirm.uploadTip3': 'Self-built plugin code and versions are not uploaded automatically; extra plugins in the repository are kept.',
-      'confirm.uploadTip4': 'Before uploading, the repository is read again to avoid overwriting a concurrent change.',
-      'confirm.upload': 'Upload now',
-      'confirm.uploading': 'Uploading…',
-      'confirm.uploadFailed': 'Upload failed: {detail}',
-      'confirm.uploadFailedGeneric': 'Upload failed. Please try again.',
+      'confirm.uploadTitle': 'Confirm saving local configuration to the cloud',
+      'confirm.uploadDescription': 'This computer’s current configuration will be saved to the cloud. Plugins or settings that exist only in the cloud configuration are removed to match this computer’s snapshot.',
+      'confirm.uploadChanges': '{count} items differ between this computer and the cloud configuration; save writes local values as a whole, not the per-row choices above.',
+      'confirm.uploadNoDiff': 'No setting differences were detected; if this computer has newly installed plugins, save adds them to the cloud configuration.',
+      'confirm.uploadTip1': 'Saving to the cloud needs GitHub push access (Git credentials).',
+      'confirm.uploadTip2': 'Keys, login state, sessions, attachments and plugin local ledgers are never saved.',
+      'confirm.uploadTip3': 'Self-built plugin code is not published automatically; save resolves each version to matching plugin source content. Plugins that exist only in the cloud configuration are removed to match this computer.',
+      'confirm.uploadTip4': 'Before saving, the cloud configuration is read again to avoid overwriting a concurrent change.',
+      'confirm.upload': 'Save to cloud',
+      'confirm.uploading': 'Saving to cloud…',
+      'confirm.uploadFailed': 'Save failed: {detail}',
+      'confirm.uploadFailedGeneric': 'Save failed. Please try again.',
       'result.title': 'Apply result',
       'result.titleLast': 'Last apply result',
       'result.failures': 'Items not applied',
@@ -241,14 +245,14 @@ window.__ModuleLoader__.load({
       'result.remaining': '{count} remaining. Choose what to keep.',
       'result.fallbackSummary': 'Applied {applied}, kept {keptLocal} local, not handled: {unhandled}.',
       'advanced.title': 'Advanced settings',
-      'advanced.repoUrl': 'Data repository URL',
+      'advanced.repoUrl': 'Config address',
       'advanced.branch': 'Branch',
-      'advanced.pluginRepo': 'Plugin repository URL',
-      'advanced.pluginRepoHelp': 'Display only. The fixed commits and directories of the three local plugins live in Config/sync.json; restores install from this repository.',
+      'advanced.pluginRepo': 'Plugin source address',
+      'advanced.pluginRepoHelp': 'Display only. Each self-built plugin’s version, commit and directory live in Config/sync.json; saving updates the source to match this computer’s version, and restores install from that source.',
       'advanced.syncAgents': 'Sync global AGENTS.md',
       'advanced.syncAgentsHelp': 'When off, the global AGENTS.md is neither compared nor written. AGENTS.md files inside workspaces are not synced.',
-      'advanced.syncAgentsUnavailable': 'The repository has no global AGENTS.md yet. Differences will appear once you add one.',
-      'advanced.note': 'Checking is read-only. Only after you click “Upload local to repository” and confirm is the local whitelisted configuration written and pushed.',
+      'advanced.syncAgentsUnavailable': 'The cloud configuration has no global AGENTS.md yet. Differences will appear once you add one.',
+      'advanced.note': 'Checking is read-only. Only after you click “Save to cloud” and confirm is the local configuration saved to the cloud.',
       'advanced.saved': 'Saved',
       'advanced.savedRecheck': 'Saved. Please check for differences again.',
       'advanced.saveFailed': 'Save failed: {detail}',
@@ -1442,6 +1446,14 @@ window.__ModuleLoader__.load({
       return { remote, local, unhandled, total: rows.length, install, update, enable }
     }
 
+    // Every visible difference starts on the safe choice: keep this computer.
+    // A row only needs an explicit choice once the user switches it to cloud.
+    function localChoicesForState(state) {
+      const choices = {}
+      for (const row of flattenRows(visibleGroups(state))) choices[rowKey(row)] = 'local'
+      return choices
+    }
+
     function valueDisplay(value, t) {
       if (typeof value === 'string') {
         const trimmed = value.trim()
@@ -1717,11 +1729,31 @@ window.__ModuleLoader__.load({
       const applyButtonRef = React.useRef(null)
 
       const request = React.useCallback(async (path, options) => {
+        const { timeoutMs, ...init } = options || {}
         const controller = new AbortController()
         controllersRef.current.add(controller)
+        let timedOut = false
+        const timer = typeof timeoutMs === 'number'
+          ? setTimeout(() => {
+            timedOut = true
+            try {
+              controller.abort()
+            } catch (error) {
+              // The request already settled.
+            }
+          }, timeoutMs)
+          : null
         try {
-          return await apiRequest(path, Object.assign({}, options, { signal: controller.signal }))
+          return await apiRequest(path, Object.assign({}, init, { signal: controller.signal }))
+        } catch (error) {
+          if (timedOut) {
+            const timeoutError = new Error('timeout')
+            timeoutError.code = 'timeout'
+            throw timeoutError
+          }
+          throw error
         } finally {
+          if (timer) clearTimeout(timer)
           controllersRef.current.delete(controller)
         }
       }, [])
@@ -1743,7 +1775,7 @@ window.__ModuleLoader__.load({
           if (!next) throw makeShapeError(payloadMessage(payload))
           setState(next)
           setResult(null)
-          setChoices({})
+          setChoices(localChoicesForState(next))
           const count = flattenRows(visibleGroups(next)).length
           if (next.status === 'error') setLiveMessage('')
           else if (count > 0) setLiveMessage(translate('live.found', { count }))
@@ -1868,7 +1900,6 @@ window.__ModuleLoader__.load({
       const checking = checkAction !== null
       const busy = checking || applying || savingSettings
       const stats = summarizeSelection(rows, choices)
-      const selectedCount = stats.remote + stats.local
       const baseStatus = state && STATUS_KEYS[state.status] ? state.status : 'idle'
       const effectiveStatus = checkError || loadError ? 'error' : baseStatus
       const hasStateError = Boolean(state && state.status === 'error')
@@ -1913,7 +1944,7 @@ window.__ModuleLoader__.load({
       }
 
       const openConfirm = () => {
-        if (busy || selectedCount === 0) return
+        if (busy || stats.remote === 0) return
         setApplyError(null)
         setConfirmKind('apply')
         setConfirmOpen(true)
@@ -1938,7 +1969,7 @@ window.__ModuleLoader__.load({
         setApplyError(null)
         setLiveMessage(t('loading.check'))
         try {
-          const payload = await request('/check', jsonPost({}))
+          const payload = await request('/check', Object.assign(jsonPost({}), { timeoutMs: 30_000 }))
           if (!aliveRef.current) return
           const raw = unwrapState(payload)
           const next = raw ? normalizeState(raw) : null
@@ -1946,7 +1977,7 @@ window.__ModuleLoader__.load({
           setState(next)
           setCheckError(null)
           setLoadError(null)
-          setChoices({})
+          setChoices(localChoicesForState(next))
           setResult(null)
           const count = flattenRows(visibleGroups(next)).length
           if (next.status === 'error') setLiveMessage('')
@@ -1955,6 +1986,11 @@ window.__ModuleLoader__.load({
           else setLiveMessage('')
         } catch (error) {
           if (!aliveRef.current || isAbortError(error)) return
+          if (error && error.code === 'timeout') {
+            setCheckError(t('check.timeout'))
+            setLiveMessage('')
+            return
+          }
           const detail = errorDetail(error, t)
           setCheckError(detail ? t('check.failed', { detail }) : t('check.failedGeneric'))
           setLiveMessage('')
@@ -1999,7 +2035,7 @@ window.__ModuleLoader__.load({
             const uploadedState = normalizeState(unwrapState(payload))
             if (!uploadedState) throw makeShapeError(payloadMessage(payload))
             setState(uploadedState)
-            setChoices({})
+            setChoices(localChoicesForState(uploadedState))
             setResult(null)
             setConfirmOpen(false)
             setConfirmKind('apply')
@@ -2035,7 +2071,7 @@ window.__ModuleLoader__.load({
             || fallbackResult
           if (nextState) setState(nextState)
           setResult(nextResult)
-          setChoices({})
+          setChoices(localChoicesForState(nextState))
           setConfirmOpen(false)
           setApplyError(null)
           setCheckError(null)
@@ -2098,7 +2134,7 @@ window.__ModuleLoader__.load({
           const returned = payload.state && typeof payload.state === 'object' ? payload.state : {}
           const next = mergeSettingsState(state, returned, url, branch, syncGlobalAgents, changed)
           setState(next)
-          setChoices({})
+          setChoices(localChoicesForState(next))
           setResult(null)
           setCheckError(null)
           setLoadError(null)
@@ -2557,8 +2593,8 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'dcs-btn dcs-btn-primary',
               ref: applyButtonRef,
-              disabled: busy || selectedCount === 0,
-              title: selectedCount === 0 ? t('diff.needChoice') : undefined,
+              disabled: busy || stats.remote === 0,
+              title: stats.remote === 0 ? t('diff.needRemote') : undefined,
               onClick: openConfirm,
               'data-dcs-action': 'apply',
             }, t('action.apply')),
@@ -2647,7 +2683,7 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button',
             className: 'dcs-btn dcs-btn-primary',
-            disabled: applying || (!modalIsUpload && selectedCount === 0),
+        disabled: applying || (!modalIsUpload && stats.remote === 0),
             onClick: onConfirmApply,
             'data-dcs-action': modalIsUpload ? 'confirm-upload' : 'confirm-apply',
           },

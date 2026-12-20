@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Personal config sync",
-    "description": "Compare the plugins and settings actually installed on this computer with your public config repository and restore them. After confirmation, it can also upload local configuration to the repository. It never installs, overwrites, or restarts silently.",
+    "description": "Compare the plugins and settings actually installed on this computer with your cloud configuration and restore them. After confirmation, it can also save local configuration to the cloud. It never installs, overwrites, or restarts silently.",
     "detail": "docs/DETAIL.md"
   }
 }

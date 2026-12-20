@@ -116,19 +116,19 @@ function normalizeRepoUrl(input) {
   try {
     url = new URL(raw)
   } catch {
-    throw new RepoError('数据仓库地址需要是 GitHub 仓库地址，例如 https://github.com/BoffeeH/dsh-config')
+    throw new RepoError('配置地址需要是 GitHub 地址，例如 https://github.com/BoffeeH/dsh-config')
   }
   if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'github.com') {
-    throw new RepoError('数据仓库地址需要是 GitHub 仓库地址，例如 https://github.com/BoffeeH/dsh-config')
+    throw new RepoError('配置地址需要是 GitHub 地址，例如 https://github.com/BoffeeH/dsh-config')
   }
   const parts = url.pathname.split('/').filter(Boolean)
   if (parts.length !== 2) {
-    throw new RepoError('数据仓库地址需要写成 https://github.com/账号/仓库名')
+    throw new RepoError('配置地址需要写成 https://github.com/账号/名称')
   }
   const owner = parts[0]
   const repo = parts[1].replace(/\.git$/, '')
   if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
-    throw new RepoError('数据仓库地址里有不支持的字符，请检查仓库地址。')
+    throw new RepoError('配置地址里有不支持的字符，请检查配置地址。')
   }
   return { owner, repo, url: `https://github.com/${owner}/${repo}` }
 }
@@ -199,18 +199,78 @@ function runExecutable(file, args, options) {
   })
 }
 
+function makeTreeWritable(directory) {
+  let entries
+  try {
+    entries = fs.readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    const target = path.join(directory, entry.name)
+    try {
+      if (entry.isSymbolicLink()) continue
+      if (entry.isDirectory()) {
+        makeTreeWritable(target)
+        fs.chmodSync(target, 0o777)
+      } else {
+        fs.chmodSync(target, 0o666)
+      }
+    } catch {
+      // A locked or vanished entry is retried by the next rmSync pass.
+    }
+  }
+}
+
+function removeTemporaryDirectory(directory) {
+  if (!directory) return
+  try {
+    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 })
+    return
+  } catch (firstError) {
+    makeTreeWritable(directory)
+    try {
+      fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+      return
+    } catch (finalError) {
+      // Cleanup is best effort once the actual work has already succeeded.
+      console.warn(`[dsh-config-sync] temporary folder cleanup failed for ${directory}: ${humanError(finalError)}`)
+      void firstError
+    }
+  }
+}
+
+function cleanupStaleTemporaryDirectories() {
+  try {
+    const now = Date.now()
+    for (const entry of fs.readdirSync(os.tmpdir(), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      if (!/^dsh-config-sync-(?:push-)?/.test(entry.name)) continue
+      const target = path.join(os.tmpdir(), entry.name)
+      try {
+        const stat = fs.statSync(target)
+        if (now - stat.mtimeMs > 24 * 60 * 60 * 1000) removeTemporaryDirectory(target)
+      } catch {
+        // Another cleanup or a transient stat failure; leave it alone.
+      }
+    }
+  } catch {
+    // A missing/unreadable temp root is not an error for the save operation.
+  }
+}
+
 function isNotFoundError(error) {
   const text = `${error?.stderr ?? ''}\n${error?.stdout ?? ''}\n${error?.message ?? ''}`
   return /\b404\b/.test(text) || /not found/i.test(text) || /no such file/i.test(text)
 }
 
 function missingFileError(relativePath) {
-  return new RepoError(`仓库里找不到 ${relativePath}，请确认仓库地址和分支。`, undefined, 'not-found')
+  return new RepoError(`云端配置里找不到 ${relativePath}，请确认配置地址和分支。`, undefined, 'not-found')
 }
 
-async function fetchWithCurl(url, relativePath) {
+async function fetchWithCurl(url, relativePath, maxTimeSeconds = 25) {
   const curl = process.platform === 'win32' ? 'curl.exe' : 'curl'
-  const args = ['-fsSL', '--max-time', '25']
+  const args = ['-fsSL', '--max-time', String(Math.max(1, Math.ceil(maxTimeSeconds)))]
   if (process.platform === 'win32') args.push('--ssl-no-revoke')
   args.push(url)
   try {
@@ -223,14 +283,14 @@ async function fetchWithCurl(url, relativePath) {
   }
 }
 
-async function fetchWithGit(owner, repo, branch, relativePath) {
+async function fetchWithGit(owner, repo, branch, relativePath, timeoutMs = 60_000) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-sync-'))
   try {
     await runExecutable('git', [
       'clone', '--quiet', '--depth', '1', '--branch', branch,
       `https://github.com/${owner}/${repo}.git`, directory,
     ], {
-      timeout: 60_000,
+      timeout: timeoutMs,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     })
     const file = path.join(directory, ...relativePath.split('/'))
@@ -240,7 +300,7 @@ async function fetchWithGit(owner, repo, branch, relativePath) {
       throw missingFileError(relativePath)
     }
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true })
+    removeTemporaryDirectory(directory)
   }
 }
 
@@ -252,19 +312,31 @@ async function fetchRepositoryText(repoUrl, branch, relativePath = CONFIG_PATH) 
   // upload sees the commit that was just pushed.
   const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${filePath}?t=${Date.now()}`
   let lastError
+  const deadline = Date.now() + 20_000
+  const remainingMs = () => Math.max(800, deadline - Date.now())
+
+  try {
+    // curl first: on Windows it uses the system trust/proxy path and is usually
+    // much faster than Node's fetch. Keep the total fallback budget bounded so
+    // a slow read reports an error instead of leaving the check spinning.
+    return await fetchWithCurl(rawUrl, relativePath, Math.min(8, remainingMs() / 1000))
+  } catch (error) {
+    if (error instanceof RepoError) throw error
+    lastError = error
+  }
 
   try {
     const response = await fetch(rawUrl, {
       headers: { 'user-agent': 'dsh-config-sync/0.1.0' },
       redirect: 'follow',
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(Math.min(5_000, remainingMs())),
     })
     if (response.status === 404) {
       throw missingFileError(relativePath)
     }
     if (!response.ok) {
       if (response.status >= 500) throw new Error(`HTTP ${response.status}`)
-      throw new RepoError(`读取仓库失败（HTTP ${response.status}）。请确认仓库是公开的，或检查仓库地址。`)
+      throw new RepoError(`读取云端配置失败（HTTP ${response.status}）。请确认配置地址可公开访问。`)
     }
     return await response.text()
   } catch (error) {
@@ -273,20 +345,13 @@ async function fetchRepositoryText(repoUrl, branch, relativePath = CONFIG_PATH) 
   }
 
   try {
-    return await fetchWithCurl(rawUrl, relativePath)
+    return await fetchWithGit(owner, repo, branch, relativePath, Math.min(20_000, remainingMs()))
   } catch (error) {
     if (error instanceof RepoError) throw error
     lastError = error
   }
 
-  try {
-    return await fetchWithGit(owner, repo, branch, relativePath)
-  } catch (error) {
-    if (error instanceof RepoError) throw error
-    lastError = error
-  }
-
-  throw new RepoError('仓库无法访问。请检查网络，或确认仓库地址和分支；如果是私有仓库，第一版暂不支持。', lastError)
+  throw new RepoError('云端配置无法访问。请检查网络，或确认配置地址和分支；私有配置暂不支持。', lastError)
 }
 
 async function fetchOptionalRepositoryText(repoUrl, branch, relativePath) {
@@ -304,7 +369,7 @@ function isObject(value) {
 
 function normalizePluginSource(source, name, version) {
   if (!isObject(source) || typeof source.kind !== 'string') {
-    throw new RepoError(`仓库清单里的插件「${name}」缺少来源信息，已停止同步。`)
+    throw new RepoError(`云端配置清单里的插件「${name}」缺少来源信息，已停止同步。`)
   }
   const kind = source.kind
   if (kind === 'official') {
@@ -313,7 +378,7 @@ function normalizePluginSource(source, name, version) {
   if (kind === 'npm') {
     const spec = typeof source.spec === 'string' ? source.spec.trim() : ''
     if (!spec || spec !== `${name}@${version}`) {
-      throw new RepoError(`仓库清单里插件「${name}」的市场来源和版本不一致，已停止同步。`)
+    throw new RepoError(`云端配置清单里插件「${name}」的市场来源和版本不一致，已停止同步。`)
     }
     return { kind, label: typeof source.label === 'string' && source.label ? source.label : '插件市场', spec }
   }
@@ -321,29 +386,29 @@ function normalizePluginSource(source, name, version) {
     const spec = typeof source.spec === 'string' ? source.spec.trim() : ''
     const valid = /^git\+https:\/\/github\.com\/BoffeeH\/[A-Za-z0-9_.-]+\.git#[0-9a-f]{40}(?:&path:\/[A-Za-z0-9_./-]+)?$/.test(spec)
     if (!valid) {
-      throw new RepoError(`仓库清单里插件「${name}」的安装来源不受支持；只允许 BoffeeH 仓库的固定提交。`)
+    throw new RepoError(`云端配置清单里插件「${name}」的安装来源不受支持；只允许 BoffeeH 插件来源的固定提交。`)
     }
     return { kind, label: typeof source.label === 'string' && source.label ? source.label : 'GitHub 插件索引', spec }
   }
-  throw new RepoError(`仓库清单里插件「${name}」的来源类型不受支持，已停止同步。`)
+    throw new RepoError(`云端配置清单里插件「${name}」的来源类型不受支持，已停止同步。`)
 }
 
 function validateManifest(value) {
-  if (!isObject(value)) throw new RepoError('仓库里的同步内容不是有效格式。')
-  if (value.format !== 1) throw new RepoError('仓库里的同步内容版本不受支持，请更新同步插件。')
-  if (!Array.isArray(value.plugins)) throw new RepoError('仓库里的同步内容缺少插件清单。')
-  if (value.dshSettings !== undefined && !isObject(value.dshSettings)) throw new RepoError('仓库里的 DSH 设置格式不对。')
-  if (value.pluginSettings !== undefined && !isObject(value.pluginSettings)) throw new RepoError('仓库里的插件设置格式不对。')
+  if (!isObject(value)) throw new RepoError('云端配置里的同步内容不是有效格式。')
+  if (value.format !== 1) throw new RepoError('云端配置里的同步内容版本不受支持，请更新同步插件。')
+  if (!Array.isArray(value.plugins)) throw new RepoError('云端配置里的同步内容缺少插件清单。')
+  if (value.dshSettings !== undefined && !isObject(value.dshSettings)) throw new RepoError('云端配置里的 DSH 设置格式不对。')
+  if (value.pluginSettings !== undefined && !isObject(value.pluginSettings)) throw new RepoError('云端配置里的插件设置格式不对。')
 
   const plugins = value.plugins.map((entry, index) => {
     if (!isObject(entry) || typeof entry.name !== 'string' || !entry.name) {
-      throw new RepoError(`仓库清单第 ${index + 1} 个插件缺少包名。`)
+      throw new RepoError(`云端配置清单第 ${index + 1} 个插件缺少包名。`)
     }
     if (typeof entry.version !== 'string' || !entry.version) {
-      throw new RepoError(`仓库清单里的插件「${entry.name}」缺少版本号。`)
+      throw new RepoError(`云端配置清单里的插件「${entry.name}」缺少版本号。`)
     }
     if (typeof entry.enabled !== 'boolean') {
-      throw new RepoError(`仓库清单里的插件「${entry.name}」缺少启用状态。`)
+      throw new RepoError(`云端配置清单里的插件「${entry.name}」缺少启用状态。`)
     }
     return {
       name: entry.name,
@@ -376,16 +441,16 @@ async function fetchManifest(repoUrl, branch) {
   try {
     text = await fetchRepositoryText(repoUrl, branch)
   } catch (error) {
-    throw error instanceof RepoError ? error : new RepoError('仓库无法访问。请检查网络，或确认仓库地址和分支。', error)
+    throw error instanceof RepoError ? error : new RepoError('云端配置无法访问。请检查网络，或确认配置地址和分支。', error)
   }
   if (Buffer.byteLength(text, 'utf8') > MAX_MANIFEST_BYTES) {
-    throw new RepoError('仓库里的同步内容太大，已停止读取。')
+    throw new RepoError('云端配置里的同步内容太大，已停止读取。')
   }
   let parsed
   try {
     parsed = JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
-    throw new RepoError('仓库里的同步内容看不懂（Config/sync.json 不是有效 JSON）。')
+    throw new RepoError('云端配置里的同步内容看不懂（Config/sync.json 不是有效 JSON）。')
   }
   return validateManifest(parsed)
 }
@@ -474,7 +539,7 @@ function severityFor(local, remote) {
 function presentChoiceLabels(local, remote) {
   return {
     local: local ? '保留本机' : '保持未设置',
-    remote: remote ? '用仓库' : '用仓库（未设置）',
+    remote: remote ? '用云端配置' : '用云端配置（未设置）',
   }
 }
 
@@ -527,7 +592,7 @@ const PLUGIN_FIELD_LABELS = {
   cacheTtlMs: '索引缓存时间',
   detailMaxBytes: '详情文档最大体积',
   detailImageMaxBytes: '详情图片最大体积',
-  detailRepositoryMaxBytes: '详情仓库最大体积',
+  detailRepositoryMaxBytes: '详情来源最大体积',
   detailCacheMaxBytes: '详情缓存最大体积',
   detailCacheDir: '详情缓存目录',
   detailGitTimeoutMs: '详情 Git 超时',
@@ -577,6 +642,18 @@ function pluginModuleNames(bundle) {
     }
   }
   return names
+}
+
+function pluginSettingsKeyFor(pluginName, localRows, pluginSettings) {
+  if (isObject(pluginSettings?.[pluginName])) return pluginName
+  if (localRows && Array.isArray(localRows.rows)) {
+    for (const row of localRows.rows) {
+      if (row && typeof row.packageName === 'string' && isObject(pluginSettings?.[row.packageName])) {
+        return row.packageName
+      }
+    }
+  }
+  return pluginName
 }
 
 function isLoaderExpressionValue(value) {
@@ -709,7 +786,258 @@ function derivePluginSource(bundle) {
   return undefined
 }
 
-function buildDynamicPluginCollections(manifest, bundles, snapshot) {
+const PLUGIN_GIT_SOURCE_PATTERN = /^git\+(https:\/\/github\.com\/[^#]+?)(?:\.git)?#([0-9a-f]{40})(?:&path:\/(.+))?$/
+
+function parseGitPluginSource(source) {
+  if (!isObject(source) || source.kind !== 'git' || typeof source.spec !== 'string') return undefined
+  const match = PLUGIN_GIT_SOURCE_PATTERN.exec(source.spec.trim())
+  if (!match) return undefined
+  try {
+    return {
+      repoUrl: normalizeRepoUrl(match[1]).url,
+      commit: match[2],
+      path: match[3],
+    }
+  } catch {
+    return undefined
+  }
+}
+
+function gitPluginSourceSpec(repoUrl, commit, pluginPath, label) {
+  const normalized = normalizeRepoUrl(repoUrl).url
+  const targetPath = typeof pluginPath === 'string' ? pluginPath.replace(/^\/+|\/+$/g, '') : ''
+  const pathSuffix = targetPath ? `&path:/${targetPath}` : ''
+  return {
+    kind: 'git',
+    label: typeof label === 'string' && label ? label : 'GitHub 插件索引',
+    spec: `git+${normalized}.git#${commit}${pathSuffix}`,
+  }
+}
+
+async function fetchPluginRepoHead(repoUrl) {
+  const { owner, repo } = normalizeRepoUrl(repoUrl)
+  const output = await runExecutable('git', [
+    'ls-remote', '--symref', `https://github.com/${owner}/${repo}.git`, 'HEAD',
+  ], {
+    timeout: 20_000,
+    env: gitPushEnvironment(),
+  })
+  let branch = 'main'
+  let commit
+  for (const rawLine of output.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    const symbolic = /^ref:\s+refs\/heads\/(.+)\tHEAD$/.exec(line)
+    if (symbolic) branch = symbolic[1]
+    const head = /^([0-9a-f]{40})\tHEAD$/.exec(line)
+    if (head) commit = head[1]
+  }
+  if (!commit) throw new RepoError('无法读取插件来源的最新提交。')
+  return { branch, commit }
+}
+
+async function fetchPluginRepoText(repoUrl, ref, relativePath) {
+  const { owner, repo } = normalizeRepoUrl(repoUrl)
+  const refPath = String(ref).split('/').map(encodeURIComponent).join('/')
+  const filePath = relativePath.split('/').map(encodeURIComponent).join('/')
+  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${refPath}/${filePath}?t=${Date.now()}`
+  return fetchWithCurl(rawUrl, relativePath, 10)
+}
+
+async function readPluginRepoIndex(repoUrl, branch, cache) {
+  const key = `${repoUrl}|${branch}`
+  if (!cache.indexes.has(key)) {
+    cache.indexes.set(key, (async () => {
+      let text
+      try {
+        text = await fetchPluginRepoText(repoUrl, branch, 'index.json')
+      } catch (error) {
+        if (error instanceof RepoError && error.code === 'not-found') return null
+        throw error
+      }
+      try {
+        const parsed = JSON.parse(text.replace(/^\uFEFF/, ''))
+        return isObject(parsed) ? parsed : null
+      } catch {
+        return null
+      }
+    })())
+  }
+  return cache.indexes.get(key)
+}
+
+async function readPluginPackage(repoUrl, ref, pluginPath, cache) {
+  const cleanPath = String(pluginPath ?? '').replace(/^\/+|\/+$/g, '')
+  if (!cleanPath) throw new RepoError('插件来源缺少目录信息。')
+  const key = `${repoUrl}|${ref}|${cleanPath}`
+  if (!cache.packages.has(key)) {
+    cache.packages.set(key, (async () => {
+      const text = await fetchPluginRepoText(repoUrl, ref, `${cleanPath}/package.json`)
+      let parsed
+      try {
+        parsed = JSON.parse(text.replace(/^\uFEFF/, ''))
+      } catch {
+        throw new RepoError(`插件来源中 ${cleanPath}/package.json 不是有效 JSON。`)
+      }
+      return {
+        name: typeof parsed?.name === 'string' ? parsed.name : '',
+        version: typeof parsed?.version === 'string' ? parsed.version : '',
+      }
+    })())
+  }
+  return cache.packages.get(key)
+}
+
+async function searchPluginRepoHistory(repoUrl, branch, pluginPath, name, localVersion) {
+  const { owner, repo } = normalizeRepoUrl(repoUrl)
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-sync-plugin-'))
+  try {
+    await runExecutable('git', [
+      'clone', '--quiet', '--no-checkout', '--single-branch', '--branch', branch,
+      `https://github.com/${owner}/${repo}.git`, directory,
+    ], {
+      timeout: 45_000,
+      env: gitPushEnvironment(),
+    })
+    const log = await runExecutable('git', [
+      'log', '--format=%H', '--', `${pluginPath}/package.json`,
+    ], {
+      cwd: directory,
+      timeout: 20_000,
+      env: gitPushEnvironment(),
+    })
+    const commits = log.split(/\r?\n/).map((line) => line.trim()).filter((line) => /^[0-9a-f]{40}$/.test(line))
+    for (const commit of commits.slice(0, 100)) {
+      try {
+        const text = await runExecutable('git', ['show', `${commit}:${pluginPath}/package.json`], {
+          cwd: directory,
+          timeout: 10_000,
+          env: gitPushEnvironment(),
+        })
+        const pkg = JSON.parse(text.replace(/^\uFEFF/, ''))
+        if (pkg && pkg.version === localVersion && (pkg.name === name || !pkg.name)) return commit
+      } catch {
+        // Try the next historical commit.
+      }
+    }
+    return undefined
+  } finally {
+    removeTemporaryDirectory(directory)
+  }
+}
+
+async function verifyGitPluginSource(name, localVersion, source, cache) {
+  const parsed = parseGitPluginSource(source)
+  if (!parsed || !parsed.path) return false
+  try {
+    const pkg = await readPluginPackage(parsed.repoUrl, parsed.commit, parsed.path, cache)
+    return pkg.version === localVersion && (pkg.name === name || !pkg.name)
+  } catch {
+    return false
+  }
+}
+
+async function fetchPluginRepoHeadCached(repoUrl, cache) {
+  if (!cache.heads.has(repoUrl)) cache.heads.set(repoUrl, fetchPluginRepoHead(repoUrl))
+  return cache.heads.get(repoUrl)
+}
+
+async function resolveGitPluginContent(name, title, localVersion, previousSource, cache) {
+  const parsed = parseGitPluginSource(previousSource)
+  if (!parsed || !parsed.path) {
+    throw new RepoError(`插件「${title}」的来源格式不完整，无法核对 ${localVersion} 的插件内容。`)
+  }
+  const repoUrl = parsed.repoUrl
+  const pluginPath = parsed.path
+  const label = previousSource.label || 'GitHub 插件索引'
+  let head
+  let headError
+  try {
+    head = await fetchPluginRepoHeadCached(repoUrl, cache)
+  } catch (error) {
+    headError = error
+  }
+
+  let index
+  let indexError
+  let latestPackage
+  let latestError
+  let candidateError
+  if (head) {
+    const [indexResult, latestResult] = await Promise.allSettled([
+      readPluginRepoIndex(repoUrl, head.branch, cache),
+      readPluginPackage(repoUrl, head.commit, pluginPath, cache),
+    ])
+    if (indexResult.status === 'fulfilled') index = indexResult.value
+    else indexError = indexResult.reason
+    if (latestResult.status === 'fulfilled') latestPackage = latestResult.value
+    else latestError = latestResult.reason
+
+    // 1) The plugin index is the canonical version map when it already lists
+    //    this version. Verify the referenced package content before using it.
+    const entry = Array.isArray(index?.plugins)
+      ? index.plugins.find((item) => item && item.name === name)
+      : undefined
+    const versionEntry = Array.isArray(entry?.versions)
+      ? entry.versions.find((item) => item && item.version === localVersion && isObject(item.source) && typeof item.source.commit === 'string')
+      : undefined
+    if (versionEntry) {
+      const candidatePath = typeof versionEntry.source.path === 'string' && versionEntry.source.path
+        ? versionEntry.source.path
+        : pluginPath
+      try {
+        const candidate = await readPluginPackage(repoUrl, versionEntry.source.commit, candidatePath, cache)
+        if (candidate.version === localVersion && (candidate.name === name || !candidate.name)) {
+          return gitPluginSourceSpec(repoUrl, versionEntry.source.commit, candidatePath, label)
+        }
+      } catch (error) {
+        if (!(error instanceof RepoError && error.code === 'not-found')) candidateError = error
+      }
+    }
+
+    // 2) The version may have been published on the plugin branch before the
+    //    index caught up; its package.json is the content proof.
+    if (latestPackage && latestPackage.version === localVersion && (latestPackage.name === name || !latestPackage.name)) {
+      return gitPluginSourceSpec(repoUrl, head.commit, pluginPath, label)
+    }
+  }
+
+  // 3) A stale snapshot version with an already-correct pinned source.
+  let existingError
+  try {
+    const existing = await readPluginPackage(repoUrl, parsed.commit, pluginPath, cache)
+    if (existing.version === localVersion && (existing.name === name || !existing.name)) {
+      return gitPluginSourceSpec(repoUrl, parsed.commit, pluginPath, label)
+    }
+  } catch (error) {
+    if (!(error instanceof RepoError && error.code === 'not-found')) existingError = error
+  }
+
+  // 4) The version may be older than the current index/HEAD. Search the
+  //    default branch history and verify the package manifest at each commit.
+  let historyError
+  if (head) {
+    try {
+      const historical = await searchPluginRepoHistory(repoUrl, head.branch, pluginPath, name, localVersion)
+      if (historical) return gitPluginSourceSpec(repoUrl, historical, pluginPath, label)
+    } catch (error) {
+      historyError = error
+    }
+  }
+
+  if (!head && headError) {
+    throw new RepoError(`无法核对插件「${title}」${localVersion} 对应的内容：${humanError(headError)}`)
+  }
+  const readFailures = [indexError, latestError, candidateError, existingError, historyError].filter(Boolean)
+  if (readFailures.length > 0) {
+    throw new RepoError(`无法核对插件「${title}」${localVersion} 对应的内容：${humanError(readFailures[0])}`)
+  }
+  const latestVersion = latestPackage && latestPackage.version
+    ? `；插件来源最新版本为 ${latestPackage.version}`
+    : ''
+  throw new RepoError(`插件来源里找不到「${title}」${localVersion} 对应的内容${latestVersion}；请先发布该版本，再保存到云端。`)
+}
+
+async function buildDynamicPluginCollections(manifest, bundles, snapshot) {
   const dynamic = readDynamicPluginSettings(bundles, snapshot)
   const selected = [...bundles.values()].filter(isManagedPluginBundle)
   const selectedNames = new Set(selected.map((bundle) => bundle.name))
@@ -723,27 +1051,40 @@ function buildDynamicPluginCollections(manifest, bundles, snapshot) {
   }
 
   const plugins = []
+  const sourceCache = { heads: new Map(), indexes: new Map(), packages: new Map() }
   for (const name of orderedNames) {
     const bundle = bundles.get(name)
     const previous = existing.get(name)
     const title = previous?.title ?? (typeof bundle.title === 'string' && bundle.title ? bundle.title : name)
     let source = previous?.source ?? derivePluginSource(bundle)
     if (!source) {
-      throw new RepoError(`本机插件「${title}」是从本地文件夹安装的，无法自动生成可安装来源；请先在清单里给它提供来源，再上传。`)
+      throw new RepoError(`本机插件「${title}」是从本地文件夹安装的，无法自动生成可安装来源；请先在清单里给它提供来源，再保存到云端。`)
     }
     let version = typeof bundle.version === 'string' && bundle.version
       ? bundle.version
       : previous?.version
-    if (!version) throw new RepoError(`本机插件「${title}」缺少版本号，无法上传。`)
+    if (!version) throw new RepoError(`本机插件「${title}」缺少版本号，无法保存到云端。`)
     if (source.kind === 'npm') {
       source = { ...source, spec: `${name}@${version}` }
-    } else if (source.kind === 'git' && !previous) {
-      // A newly discovered Git plugin keeps the commit pinned by its bundle source.
-      source = { ...source }
-    } else if (source.kind === 'git' && previous) {
-      // Existing self-built plugins keep their pinned commit; a local version
-      // change is not enough to invent a new commit.
-      version = previous.version
+    } else if (source.kind === 'git') {
+      const sourceIsPinned = Boolean(parseGitPluginSource(source))
+      const sameVersionAsSnapshot = Boolean(previous) && previous.version === version
+      if (sourceIsPinned && (!previous || sameVersionAsSnapshot)) {
+        // Even when the pinned commit looks unchanged, verify that its
+        // package.json really is this version; a stale/wrong source must not
+        // survive just because the version string already matches.
+        const verified = await verifyGitPluginSource(name, version, source, sourceCache)
+        if (!verified) {
+          source = await resolveGitPluginContent(name, title, version, source, sourceCache)
+        }
+      } else if (!previous || !sameVersionAsSnapshot) {
+        // Self-built plugins are installed from local folders, so their local
+        // version can run ahead of the committed snapshot. Resolve the exact
+        // plugin content for that version before touching the cloud snapshot.
+        source = await resolveGitPluginContent(name, title, version, source, sourceCache)
+      } else {
+        version = previous.version
+      }
     }
     plugins.push({ name, title, version, enabled: !!bundle.enabled, source })
   }
@@ -752,9 +1093,13 @@ function buildDynamicPluginCollections(manifest, bundles, snapshot) {
   for (const name of orderedNames) {
     const previous = existing.get(name)
     const isNew = !previous
-    const remote = filterPluginFields(isObject(manifest.pluginSettings?.[name]) ? manifest.pluginSettings[name] : {})
-    const next = { ...remote }
     const local = dynamic.get(name)
+    // A few older entries were keyed by the config row's package name rather
+    // than the bundle name (notably plugin-market). Preserve that key so saving
+    // an unrelated setting does not silently migrate the cloud snapshot.
+    const settingsKey = pluginSettingsKeyFor(name, local, manifest.pluginSettings)
+    const remote = filterPluginFields(isObject(manifest.pluginSettings?.[settingsKey]) ? manifest.pluginSettings[settingsKey] : {})
+    const next = { ...remote }
     if (local) {
       for (const [field, value] of Object.entries(local.fields)) {
         if (Object.hasOwn(next, field) || isNew || !deepEqual(value, local.defaults[field])) {
@@ -771,7 +1116,7 @@ function buildDynamicPluginCollections(manifest, bundles, snapshot) {
       if (isObject(files.whaleBubble)) next.bubble = files.whaleBubble
       if (isObject(files.whaleUsage?.settings)) next.usageSettings = files.whaleUsage.settings
     }
-    if (Object.keys(next).length > 0) pluginSettings[name] = next
+    if (Object.keys(next).length > 0) pluginSettings[settingsKey] = next
   }
 
   return { plugins, pluginSettings }
@@ -883,7 +1228,7 @@ function readLocalPluginSettings(snapshot, bundles) {
  * repository has but this computer does not are left untouched, so an upload
  * never deletes another machine's plugins or settings.
  */
-function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remoteAgentsInput) {
+async function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remoteAgentsInput) {
   const base = baseManifestOf(manifest)
   const next = JSON.parse(JSON.stringify(base))
   const localDsh = readLocalDshSettings(snapshot, bundles)
@@ -891,7 +1236,7 @@ function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remo
   // Plugin membership and personalization follow the running profile. No
   // fixed list is maintained here: installed plugins are added, uninstalled
   // plugins are removed, and each plugin's settings follow its actual config.
-  const dynamicPlugins = buildDynamicPluginCollections(manifest, bundles, snapshot)
+  const dynamicPlugins = await buildDynamicPluginCollections(manifest, bundles, snapshot)
   next.plugins = dynamicPlugins.plugins
   next.pluginSettings = dynamicPlugins.pluginSettings
 
@@ -995,7 +1340,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
         title: plugin.title,
         subtitle,
         local: '本机没有',
-        remote: `仓库有 ${plugin.version}`,
+        remote: `云端配置有 ${plugin.version}`,
         severity: 'difference',
         choiceLabels: { local: '跳过', remote: isOfficial ? '启用' : '安装' },
       }, isOfficial
@@ -1013,7 +1358,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
         local: localVersion,
         remote: plugin.version,
         severity: 'conflict',
-        choiceLabels: { local: '保留本机', remote: '用仓库' },
+        choiceLabels: { local: '保留本机', remote: '用云端配置' },
       }, {
         type: 'plugin-update',
         name: plugin.name,
@@ -1134,6 +1479,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   }
 
   const marketSettings = pluginSettings['@deepseek-ai/dsh-plugin-market']
+    ?? pluginSettings['@deepseek-ai/dsh-experimental-plugin-market-bundle']
   if (isObject(marketSettings) && Object.hasOwn(marketSettings, 'indexes')) {
     const local = localPlugins.pluginMarketIndexes
     const remote = marketSettings.indexes
@@ -1217,7 +1563,8 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     const local = discoveredPluginSettings.get(plugin.name)
     if (!local) continue
     const covered = FRIENDLY_PLUGIN_FIELDS[plugin.name] ?? new Set()
-    const remote = filterPluginFields(isObject(pluginSettings[plugin.name]) ? pluginSettings[plugin.name] : {})
+    const settingsKey = pluginSettingsKeyFor(plugin.name, local, pluginSettings)
+    const remote = filterPluginFields(isObject(pluginSettings[settingsKey]) ? pluginSettings[settingsKey] : {})
     const rowForField = new Map()
     for (const row of local.rows) {
       for (const field of Object.keys(row.fields)) {
@@ -1569,7 +1916,7 @@ function baseState(local, overrides = {}) {
     repoUrl: local.repoUrl,
     branch: local.branch,
     status: 'idle',
-    message: '点“检查差异”，看看这台电脑和仓库哪里不一样。',
+      message: '点“检查差异”，看看这台电脑和云端配置哪里不一样。',
     error: null,
     checkedAt: null,
     repoGeneratedAt: null,
@@ -1832,18 +2179,18 @@ async function readGitConfigValue(key) {
 function gitFailureMessage(error, stage = 'upload') {
   const text = `${error?.stderr ?? ''}\n${error?.stdout ?? ''}\n${error?.message ?? ''}`
   if (stage === 'clone' && /unable to access|Could not resolve|timed out|Failed to connect|network|404|not found/i.test(text)) {
-    return '无法访问数据仓库，请检查网络后再上传。'
+    return '无法访问云端配置，请检查网络后再保存。'
   }
   if (/Authentication failed|could not read Username|Permission denied|Write access to repository not granted|remote: Permission|returned error: 40[13]/i.test(text)) {
-    return '上传需要这台电脑有 GitHub 推送权限。请先在这台电脑上登录 GitHub 或配置 Git 凭据，然后再试。'
+    return '保存到云端需要这台电脑有 GitHub 推送权限。请先在这台电脑上登录 GitHub 或配置 Git 凭据，然后再试。'
   }
   if (/non-fast-forward|fetch first|rejected/i.test(text)) {
-    return '仓库刚刚有新的提交，请重新检查后再上传。'
+    return '云端配置刚刚有新的提交，请重新检查后再保存。'
   }
   if (/not a git repository|git: command not found|不是内部或外部命令|不是可识别的命令/i.test(text)) {
-    return '找不到可用的 Git，无法上传到仓库。请确认这台电脑已安装 Git。'
+    return '找不到可用的 Git，无法保存到云端。请确认这台电脑已安装 Git。'
   }
-  return `上传到仓库失败：${humanError(error)}`
+  return `保存到云端失败：${humanError(error)}`
 }
 
 function readAgentsFromRepository(directory) {
@@ -1873,11 +2220,11 @@ async function cloneConfigRepository(repoUrl, branch) {
     try {
       manifest = validateManifest(JSON.parse(fs.readFileSync(configFile, 'utf8').replace(/^\uFEFF/, '')))
     } catch (error) {
-      throw new RepoError('仓库里的同步内容看不懂，已停止上传。', error)
+      throw new RepoError('云端配置里的同步内容看不懂，已停止保存。', error)
     }
     return { directory, manifest, branch: safeBranch }
   } catch (error) {
-    fs.rmSync(directory, { recursive: true, force: true })
+    removeTemporaryDirectory(directory)
     if (error instanceof RepoError) throw error
     throw new RepoError(gitFailureMessage(error, 'clone'), error)
   }
@@ -1894,7 +2241,7 @@ async function pushPreparedManifest({ directory, branch, nextManifest, manifestC
     writeTextFile(path.join(directory, ...GLOBAL_AGENTS_PATH.split('/')), agentsContent)
     staged.push(GLOBAL_AGENTS_PATH)
   }
-  if (staged.length === 0) throw new RepoError('本机没有可上传的变化。')
+  if (staged.length === 0) throw new RepoError('本机没有可保存的变化。')
 
   await runExecutable('git', ['add', '--', ...staged], {
     cwd: directory,
@@ -1906,7 +2253,7 @@ async function pushPreparedManifest({ directory, branch, nextManifest, manifestC
     timeout: 30_000,
     env: gitPushEnvironment(),
   })
-  if (!status.trim()) throw new RepoError('本机没有可上传的变化。')
+  if (!status.trim()) throw new RepoError('本机没有可保存的变化。')
 
   const configuredName = await readGitConfigValue('user.name')
   const configuredEmail = await readGitConfigValue('user.email')
@@ -1930,6 +2277,7 @@ async function pushPreparedManifest({ directory, branch, nextManifest, manifestC
 
 async function uploadLocalConfig(ctx) {
   const local = readLocalState()
+  cleanupStaleTemporaryDirectories()
   const [bundles, snapshot] = await Promise.all([
     ctx.pluginManager.listBundles().then((list) => new Map(list.map((item) => [item.name, item]))),
     Promise.resolve().then(() => readConfigSnapshot(ctx)),
@@ -1942,9 +2290,9 @@ async function uploadLocalConfig(ctx) {
     clone = await cloneConfigRepository(local.repoUrl, local.branch)
     const remoteManifest = clone.manifest
     const remoteAgents = local.syncGlobalAgents ? readAgentsFromRepository(clone.directory) : undefined
-    const upload = buildUploadManifest(remoteManifest, bundles, snapshot, local.syncGlobalAgents, remoteAgents)
+    const upload = await buildUploadManifest(remoteManifest, bundles, snapshot, local.syncGlobalAgents, remoteAgents)
     if (!upload.manifestChanged && !upload.agentsChanged) {
-      throw new RepoError('本机没有可上传的变化。仓库里多出的插件或本机没有的设置不会被删除。')
+      throw new RepoError('本机没有可保存的变化。')
     }
     const nextManifest = validateManifest({ ...upload.next, format: 1 })
     await pushPreparedManifest({
@@ -1972,7 +2320,7 @@ async function uploadLocalConfig(ctx) {
     if (error instanceof RepoError) throw error
     throw new RepoError(gitFailureMessage(error), error)
   } finally {
-    if (clone) fs.rmSync(clone.directory, { recursive: true, force: true })
+    if (clone) removeTemporaryDirectory(clone.directory)
   }
 }
 
@@ -2312,7 +2660,7 @@ export function apply(ctx, config = {}) {
   const uploadHandler = guard(async (req, res, peer) => {
     if (!requireMethod(req, res, 'POST')) return
     if (!peer || peer.principal?.kind !== 'owner') {
-      sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以把本机配置上传到仓库。' })
+    sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以把本机配置保存到云端。' })
       return
     }
     if (applying) {
@@ -2322,7 +2670,7 @@ export function apply(ctx, config = {}) {
     applying = true
     try {
       const body = await readRequestBody(req)
-      if (body?.confirm !== true) throw new Error('还没有确认上传。')
+      if (body?.confirm !== true) throw new Error('还没有确认保存到云端。')
       const result = await uploadLocalConfig(ctx)
       const local = result.local
       let state
@@ -2338,8 +2686,8 @@ export function apply(ctx, config = {}) {
             : null,
           status: result.afterPlan.status,
           message: remaining > 0
-            ? `已上传本机配置到仓库并推送。还有 ${remaining} 项差异没有处理（例如本机未安装的插件或自建插件版本）。`
-            : '已上传本机配置到仓库并推送；现在本机和仓库一致。',
+            ? `已保存本机配置到云端。还有 ${remaining} 项差异没有处理（例如本机未安装的插件或自建插件版本）。`
+            : '已保存本机配置到云端；现在本机和云端配置一致。',
           error: null,
           checkedAt: new Date().toISOString(),
           repoGeneratedAt: result.afterManifest.generatedAt,
@@ -2350,7 +2698,7 @@ export function apply(ctx, config = {}) {
         state = baseState({ ...local, lastResult: null }, {
           pluginRepoUrl: result.afterManifest.pluginRepoUrl,
           status: 'idle',
-          message: '已上传本机配置到仓库并推送；请点“检查差异”查看最新状态。',
+          message: '已保存本机配置到云端；请点“检查差异”查看最新状态。',
         })
       }
       writeLocalState({ ...local, lastResult: null })
@@ -2365,7 +2713,7 @@ export function apply(ctx, config = {}) {
   const settingsHandler = guard(async (req, res, peer) => {
     if (!requireMethod(req, res, 'POST')) return
     if (!peer || peer.principal?.kind !== 'owner') {
-      sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以修改仓库设置。' })
+    sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以修改云端配置设置。' })
       return
     }
     try {
