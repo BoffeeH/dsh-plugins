@@ -268,9 +268,9 @@ function missingFileError(relativePath) {
   return new RepoError(`云端配置里找不到 ${relativePath}，请确认配置地址和分支。`, undefined, 'not-found')
 }
 
-async function fetchWithCurl(url, relativePath, maxTimeSeconds = 25) {
+async function fetchWithCurl(url, relativePath, maxTimeSeconds = 25, extraArgs = []) {
   const curl = process.platform === 'win32' ? 'curl.exe' : 'curl'
-  const args = ['-fsSL', '--max-time', String(Math.max(1, Math.ceil(maxTimeSeconds)))]
+  const args = ['-fsSL', '--max-time', String(Math.max(1, Math.ceil(maxTimeSeconds))), ...extraArgs]
   if (process.platform === 'win32') args.push('--ssl-no-revoke')
   args.push(url)
   try {
@@ -304,44 +304,54 @@ async function fetchWithGit(owner, repo, branch, relativePath, timeoutMs = 60_00
   }
 }
 
+async function fetchGitHubBranchCommit(owner, repo, branch, timeoutMs = 12_000) {
+  const output = await runExecutable('git', [
+    'ls-remote', `https://github.com/${owner}/${repo}.git`, `refs/heads/${branch}`,
+  ], {
+    timeout: timeoutMs,
+    env: gitPushEnvironment(),
+  })
+  const match = /^([0-9a-f]{40})\s+refs\/heads\//m.exec(output)
+  if (!match) throw new RepoError('无法读取云端配置分支的最新提交。')
+  return match[1]
+}
+
 async function fetchRepositoryText(repoUrl, branch, relativePath = CONFIG_PATH) {
   const { owner, repo } = normalizeRepoUrl(repoUrl)
-  const branchPath = branch.split('/').map(encodeURIComponent).join('/')
   const filePath = relativePath.split('/').map(encodeURIComponent).join('/')
-  // A per-read query defeats the raw CDN cache so a check immediately after an
-  // upload sees the commit that was just pushed.
-  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${filePath}?t=${Date.now()}`
   let lastError
-  const deadline = Date.now() + 20_000
+  const deadline = Date.now() + 25_000
   const remainingMs = () => Math.max(800, deadline - Date.now())
 
+  // The raw CDN can keep serving an old branch snapshot for a long time. Read
+  // through the contents API (which returns the current branch content), then
+  // fall back to raw-at-commit and finally a fresh clone.
   try {
-    // curl first: on Windows it uses the system trust/proxy path and is usually
-    // much faster than Node's fetch. Keep the total fallback budget bounded so
-    // a slow read reports an error instead of leaving the check spinning.
-    return await fetchWithCurl(rawUrl, relativePath, Math.min(8, remainingMs() / 1000))
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`
+    return await fetchWithCurl(apiUrl, relativePath, Math.min(8, remainingMs() / 1000), [
+      '-H', 'User-Agent: dsh-config-sync/0.6.0',
+      '-H', 'Accept: application/vnd.github.raw+json',
+      '-H', 'Cache-Control: no-cache',
+    ])
   } catch (error) {
     if (error instanceof RepoError) throw error
     lastError = error
   }
 
+  let commit
   try {
-    const response = await fetch(rawUrl, {
-      headers: { 'user-agent': 'dsh-config-sync/0.1.0' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(Math.min(5_000, remainingMs())),
-    })
-    if (response.status === 404) {
-      throw missingFileError(relativePath)
-    }
-    if (!response.ok) {
-      if (response.status >= 500) throw new Error(`HTTP ${response.status}`)
-      throw new RepoError(`读取云端配置失败（HTTP ${response.status}）。请确认配置地址可公开访问。`)
-    }
-    return await response.text()
+    commit = await fetchGitHubBranchCommit(owner, repo, branch, Math.min(12_000, remainingMs()))
   } catch (error) {
-    if (error instanceof RepoError) throw error
     lastError = error
+  }
+  if (commit) {
+    try {
+      const rawAtCommit = `https://raw.githubusercontent.com/${owner}/${repo}/${commit}/${filePath}?t=${Date.now()}`
+      return await fetchWithCurl(rawAtCommit, relativePath, Math.min(8, remainingMs() / 1000))
+    } catch (error) {
+      if (error instanceof RepoError) throw error
+      lastError = error
+    }
   }
 
   try {
@@ -964,7 +974,7 @@ async function resolveGitPluginContent(name, title, localVersion, previousSource
   let candidateError
   if (head) {
     const [indexResult, latestResult] = await Promise.allSettled([
-      readPluginRepoIndex(repoUrl, head.branch, cache),
+      readPluginRepoIndex(repoUrl, head.commit, cache),
       readPluginPackage(repoUrl, head.commit, pluginPath, cache),
     ])
     if (indexResult.status === 'fulfilled') index = indexResult.value
