@@ -19,6 +19,7 @@ window.__ModuleLoader__.load({
 
     const zh = {
       'panel.title': '个人配置同步',
+      'main.subtitle': '在新电脑上恢复插件和设置，或比较这台电脑和仓库的差异。',
       'repo.connected': '已连接仓库：',
       'repo.unknown': '未设置仓库',
       'status.idle': '未同步',
@@ -105,8 +106,14 @@ window.__ModuleLoader__.load({
       'advanced.title': '高级设置',
       'advanced.repoUrl': '数据仓库地址',
       'advanced.branch': '分支',
+      'advanced.pluginRepo': '插件仓库地址',
+      'advanced.pluginRepoHelp': '这里只显示；三个自建插件的固定提交和目录写在 Config/sync.json 里，恢复时会从该仓库安装。',
+      'advanced.syncAgents': '同步全局 AGENTS.md',
+      'advanced.syncAgentsHelp': '关闭时不会比较或写入全局 AGENTS.md；工作区里的 AGENTS.md 不同步。',
+      'advanced.syncAgentsUnavailable': '仓库里还没有全局 AGENTS.md；先放入内容后才会出现差异。',
       'advanced.note': '第一版只读取仓库，不会写入仓库。',
       'advanced.saved': '已保存',
+      'advanced.savedRecheck': '已保存，请重新检查差异',
       'advanced.saveFailed': '保存失败：{detail}',
       'advanced.saveFailedGeneric': '保存失败，请重试。',
       'advanced.repoPlaceholder': 'https://github.com/…',
@@ -115,6 +122,7 @@ window.__ModuleLoader__.load({
 
     const en = {
       'panel.title': 'Personal config sync',
+      'main.subtitle': 'Restore plugins and settings on a new computer, or compare this computer with the repository.',
       'repo.connected': 'Connected repository: ',
       'repo.unknown': 'No repository set',
       'status.idle': 'Not synced',
@@ -201,8 +209,14 @@ window.__ModuleLoader__.load({
       'advanced.title': 'Advanced settings',
       'advanced.repoUrl': 'Data repository URL',
       'advanced.branch': 'Branch',
+      'advanced.pluginRepo': 'Plugin repository URL',
+      'advanced.pluginRepoHelp': 'Display only. The fixed commits and directories of the three local plugins live in Config/sync.json; restores install from this repository.',
+      'advanced.syncAgents': 'Sync global AGENTS.md',
+      'advanced.syncAgentsHelp': 'When off, the global AGENTS.md is neither compared nor written. AGENTS.md files inside workspaces are not synced.',
+      'advanced.syncAgentsUnavailable': 'The repository has no global AGENTS.md yet. Differences will appear once you add one.',
       'advanced.note': 'This first version only reads from the repository. It never writes to it.',
       'advanced.saved': 'Saved',
+      'advanced.savedRecheck': 'Saved. Please check for differences again.',
       'advanced.saveFailed': 'Save failed: {detail}',
       'advanced.saveFailedGeneric': 'Save failed. Please try again.',
       'advanced.repoPlaceholder': 'https://github.com/…',
@@ -236,6 +250,47 @@ window.__ModuleLoader__.load({
         white-space: nowrap;
         border: 0;
       }
+
+      /* ---- Standalone main-column page + sidebar entry ---- */
+      .dcs-main-page {
+        height: 100%;
+        min-height: 0;
+        overflow: auto;
+        box-sizing: border-box;
+        padding: 24px clamp(16px, 4vw, 48px) 32px;
+      }
+      .dcs-main-inner {
+        max-width: 980px;
+        min-width: 0;
+        margin: 0 auto;
+      }
+      .dcs-main-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 18px;
+      }
+      .dcs-main-title {
+        margin: 0;
+        color: var(--dsw-alias-label-primary);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 28px;
+      }
+      .dcs-main-subtitle {
+        margin: 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .dcs-sidebar-icon {
+        display: block;
+        flex: none;
+      }
+      .dcs-sidebar-icon.dcs-is-active {
+        stroke-width: 1.5;
+      }
+
       .dcs-card {
         min-width: 0;
         padding: 16px;
@@ -508,6 +563,117 @@ window.__ModuleLoader__.load({
       .dcs-advanced-note {
         margin: 0;
         color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .dcs-field-help {
+        margin: 0;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .dcs-input-readonly {
+        background: var(--dsw-alias-bg-layer-2);
+        color: var(--dsw-alias-label-secondary);
+        cursor: default;
+      }
+      .dcs-input-readonly:focus {
+        border-color: var(--dsw-alias-border-l4);
+        box-shadow: none;
+      }
+      .dcs-toggle-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+      }
+      .dcs-toggle-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .dcs-toggle-text {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .dcs-toggle-label {
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.45;
+      }
+      .dcs-toggle-help {
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .dcs-switch {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        width: 36px;
+        height: 20px;
+      }
+      .dcs-switch-input {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .dcs-switch-input:disabled {
+        cursor: default;
+      }
+      .dcs-switch-track {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        border: 0.5px solid var(--dsw-alias-border-l4);
+        border-radius: 999px;
+        background: var(--dsw-alias-interactive-bg-hover);
+        transition: background-color 120ms var(--ds-ease-in-out), border-color 120ms var(--ds-ease-in-out);
+      }
+      .dcs-switch-thumb {
+        position: absolute;
+        top: 3px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--dsw-alias-bg-layer-3);
+        box-shadow: var(--dsw-shadow-lv1);
+        transition: transform 140ms var(--ds-ease-in-out), background-color 120ms var(--ds-ease-in-out);
+      }
+      .dcs-switch-input:checked + .dcs-switch-track {
+        border-color: var(--dsw-alias-button-primary-fill);
+        background: var(--dsw-alias-button-primary-fill);
+      }
+      .dcs-switch-input:checked + .dcs-switch-track .dcs-switch-thumb {
+        transform: translateX(18px);
+        background: var(--dsw-alias-label-primary-inverted);
+      }
+      .dcs-switch-input:focus-visible + .dcs-switch-track {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 2px;
+      }
+      .dcs-switch-input:disabled + .dcs-switch-track {
+        opacity: 0.55;
+      }
+      .dcs-toggle-note {
+        margin: 0;
+        padding: 7px 10px;
+        border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 26%, transparent);
+        border-radius: var(--dsw-radius-sm);
+        background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 7%, transparent);
+        color: var(--dsw-alias-label-primary);
         font-size: 12px;
         line-height: 1.5;
       }
@@ -1087,7 +1253,9 @@ window.__ModuleLoader__.load({
         .dcs-chevron,
         .dcs-btn,
         .dcs-choice,
-        .dcs-input {
+        .dcs-input,
+        .dcs-switch-track,
+        .dcs-switch-thumb {
           transition: none;
         }
       }
@@ -1308,6 +1476,9 @@ window.__ModuleLoader__.load({
         error: textOf(raw.error) || null,
         checkedAt: typeof raw.checkedAt === 'string' && raw.checkedAt ? raw.checkedAt : null,
         repoGeneratedAt: typeof raw.repoGeneratedAt === 'string' && raw.repoGeneratedAt ? raw.repoGeneratedAt : null,
+        pluginRepoUrl: typeof raw.pluginRepoUrl === 'string' ? raw.pluginRepoUrl.trim() : '',
+        syncGlobalAgents: raw.syncGlobalAgents === true,
+        globalAgentsAvailable: typeof raw.globalAgentsAvailable === 'boolean' ? raw.globalAgentsAvailable : null,
         groups,
         lastResult: normalizeResult(raw.lastResult),
       }
@@ -1399,12 +1570,15 @@ window.__ModuleLoader__.load({
 
     // When the repository URL or branch changed, an old diff no longer applies:
     // show the "not checked yet" view, unless the Host already reported an error.
-    function mergeSettingsState(oldState, returnedRaw, repoUrl, branch, changed) {
+    function mergeSettingsState(oldState, returnedRaw, repoUrl, branch, syncGlobalAgents, changed) {
       const returned = returnedRaw && typeof returnedRaw === 'object' ? returnedRaw : {}
       const normalizedReturned = normalizeState(returned) || {}
       const next = Object.assign({}, oldState || {}, returned, {
         repoUrl: textOf(returned.repoUrl) || repoUrl,
         branch: textOf(returned.branch) || branch,
+        syncGlobalAgents: typeof returned.syncGlobalAgents === 'boolean'
+          ? returned.syncGlobalAgents
+          : syncGlobalAgents === true,
       })
       if (changed && normalizedReturned.status !== 'error') {
         next.status = 'idle'
@@ -1472,6 +1646,10 @@ window.__ModuleLoader__.load({
       const baseId = 'dcs-' + (rawId || '0')
       const repoInputId = baseId + '-repo-url'
       const branchInputId = baseId + '-branch'
+      const pluginRepoInputId = baseId + '-plugin-repo'
+      const pluginRepoHelpId = baseId + '-plugin-repo-help'
+      const syncToggleId = baseId + '-sync-agents'
+      const syncAgentsHelpId = baseId + '-sync-agents-help'
       const advancedPanelId = baseId + '-advanced'
       const diffTitleId = baseId + '-diff-title'
       const confirmTitleId = baseId + '-confirm-title'
@@ -1486,6 +1664,7 @@ window.__ModuleLoader__.load({
       const [advancedOpen, setAdvancedOpen] = React.useState(false)
       const [repoDraft, setRepoDraft] = React.useState('')
       const [branchDraft, setBranchDraft] = React.useState('')
+      const [syncAgentsDraft, setSyncAgentsDraft] = React.useState(false)
       const [savingSettings, setSavingSettings] = React.useState(false)
       const [settingsMessage, setSettingsMessage] = React.useState(null)
       const [result, setResult] = React.useState(null)
@@ -1564,10 +1743,14 @@ window.__ModuleLoader__.load({
 
       const stateRepoUrl = state && typeof state.repoUrl === 'string' ? state.repoUrl : ''
       const stateBranch = state && typeof state.branch === 'string' ? state.branch : ''
+      const stateSyncGlobalAgents = state && state.syncGlobalAgents === true
       React.useEffect(() => {
         setRepoDraft(stateRepoUrl)
         setBranchDraft(stateBranch)
       }, [stateRepoUrl, stateBranch])
+      React.useEffect(() => {
+        setSyncAgentsDraft(stateSyncGlobalAgents)
+      }, [stateSyncGlobalAgents])
 
       React.useEffect(() => {
         applyingRef.current = applying
@@ -1668,6 +1851,11 @@ window.__ModuleLoader__.load({
 
       const onBranchDraftChange = (event) => {
         setBranchDraft(event.target.value)
+        if (settingsMessage) setSettingsMessage(null)
+      }
+
+      const onSyncAgentsChange = (event) => {
+        setSyncAgentsDraft(event.target.checked === true)
         if (settingsMessage) setSettingsMessage(null)
       }
 
@@ -1820,11 +2008,12 @@ window.__ModuleLoader__.load({
         const url = repoDraft.trim()
         const branch = branchDraft.trim()
         if (!url || !branch) return
+        const syncGlobalAgents = syncAgentsDraft === true
         setSavingSettings(true)
         setSettingsMessage(null)
         setLiveMessage(t('loading.save'))
         try {
-          const payload = await request('/settings', jsonPost({ repoUrl: url, branch }))
+          const payload = await request('/settings', jsonPost({ repoUrl: url, branch, syncGlobalAgents }))
           if (!aliveRef.current) return
           if (!payload || payload.ok === false) {
             const detail = payloadMessage(payload)
@@ -1837,9 +2026,10 @@ window.__ModuleLoader__.load({
           }
           const oldUrl = state && typeof state.repoUrl === 'string' ? state.repoUrl : ''
           const oldBranch = state && typeof state.branch === 'string' ? state.branch : ''
-          const changed = url !== oldUrl || branch !== oldBranch
+          const oldSyncGlobalAgents = state && state.syncGlobalAgents === true
+          const changed = url !== oldUrl || branch !== oldBranch || syncGlobalAgents !== oldSyncGlobalAgents
           const returned = payload.state && typeof payload.state === 'object' ? payload.state : {}
-          const next = mergeSettingsState(state, returned, url, branch, changed)
+          const next = mergeSettingsState(state, returned, url, branch, syncGlobalAgents, changed)
           setState(next)
           setChoices({})
           setResult(null)
@@ -1849,7 +2039,8 @@ window.__ModuleLoader__.load({
           setApplyError(null)
           setRepoDraft(next.repoUrl)
           setBranchDraft(next.branch)
-          setSettingsMessage({ kind: 'success', text: t('advanced.saved') })
+          setSyncAgentsDraft(next.syncGlobalAgents === true)
+          setSettingsMessage({ kind: 'success', text: changed ? t('advanced.savedRecheck') : t('advanced.saved') })
           setLiveMessage('')
         } catch (error) {
           if (!aliveRef.current || isAbortError(error)) return
@@ -1928,6 +2119,8 @@ window.__ModuleLoader__.load({
       const showRemaining = showDiff && Boolean(shownResult)
       const statusLabel = t(STATUS_KEYS[effectiveStatus] || 'status.idle')
       const repoText = state ? state.repoUrl : ''
+      const pluginRepoText = state && typeof state.pluginRepoUrl === 'string' ? state.pluginRepoUrl : ''
+      const syncUnavailable = Boolean(state && state.globalAgentsAvailable === false && syncAgentsDraft)
 
       // ---- Pieces ----
       const spinner = h('span', { className: 'dcs-spinner', 'aria-hidden': 'true' })
@@ -1981,6 +2174,53 @@ window.__ModuleLoader__.load({
                 onChange: onBranchDraftChange,
               }),
             ),
+          ),
+          h('div', { className: 'dcs-field' },
+            h('label', { className: 'dcs-field-label', htmlFor: pluginRepoInputId }, t('advanced.pluginRepo')),
+            h('input', {
+              id: pluginRepoInputId,
+              className: 'dcs-input dcs-input-readonly',
+              type: 'text',
+              autoComplete: 'off',
+              spellCheck: false,
+              readOnly: true,
+              placeholder: t('diff.unset'),
+              value: pluginRepoText,
+              'aria-describedby': pluginRepoHelpId,
+              'data-dcs-plugin-repo': '',
+            }),
+            h('p', { className: 'dcs-field-help', id: pluginRepoHelpId }, t('advanced.pluginRepoHelp')),
+          ),
+          h('div', { className: 'dcs-toggle-field' },
+            h('label', { className: 'dcs-toggle-row', htmlFor: syncToggleId },
+              h('span', { className: 'dcs-toggle-text' },
+                h('span', { className: 'dcs-toggle-label' }, t('advanced.syncAgents')),
+                h('span', { className: 'dcs-toggle-help', id: syncAgentsHelpId }, t('advanced.syncAgentsHelp')),
+              ),
+              h('span', { className: 'dcs-switch' },
+                h('input', {
+                  id: syncToggleId,
+                  className: 'dcs-switch-input',
+                  type: 'checkbox',
+                  checked: syncAgentsDraft,
+                  disabled: busy,
+                  onChange: onSyncAgentsChange,
+                  'aria-describedby': syncAgentsHelpId,
+                  'data-dcs-action': 'sync-agents',
+                }),
+                h('span', { className: 'dcs-switch-track', 'aria-hidden': 'true' },
+                  h('span', { className: 'dcs-switch-thumb' }),
+                ),
+              ),
+            ),
+            syncUnavailable
+              ? h('p', {
+                className: 'dcs-toggle-note',
+                role: 'status',
+                'aria-live': 'polite',
+                'data-dcs-sync-agents-note': '',
+              }, t('advanced.syncAgentsUnavailable'))
+              : null,
           ),
           h('div', { className: 'dcs-advanced-footer' },
             h('button', {
@@ -2387,15 +2627,79 @@ window.__ModuleLoader__.load({
       return h(ConfigSyncPage, props)
     }
 
+    // Sidebar quick entry: compact circular-arrows glyph. The host supplies
+    // the square edge and selection state; strokes follow currentColor.
+    function SyncSidebarIcon(props) {
+      const size = typeof props.size === 'number' && Number.isFinite(props.size) && props.size > 0
+        ? props.size
+        : 16
+      return h('svg', {
+        className: 'dcs-sidebar-icon' + (props.active ? ' dcs-is-active' : ''),
+        width: size,
+        height: size,
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.3,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      },
+        h('path', { d: 'M2 8a6 6 0 0 1 6-6 6.5 6.5 0 0 1 4.5 1.83L14 5.33' }),
+        h('path', { d: 'M14 2v3.33h-3.33' }),
+        h('path', { d: 'M14 8a6 6 0 0 1-6 6 6.5 6.5 0 0 1-4.5-1.83L2 10.67' }),
+        h('path', { d: 'M5.33 10.67H2v3.33' }),
+      )
+    }
+
+    // Standalone page opened from the sidebar entry (`main` slot). The plugin
+    // detail page keeps using ConfigSyncPage directly, without this heading.
+    function ConfigSyncMainPage(props) {
+      const t = typeof props.t === 'function' ? props.t : fallbackTranslate
+      return h('div', { className: 'dcs-main-page', 'data-dcs-main-page': '' },
+        h('div', { className: 'dcs-main-inner' },
+          h('header', { className: 'dcs-main-head' },
+            h('h1', { className: 'dcs-main-title' }, t('panel.title')),
+            h('p', { className: 'dcs-main-subtitle' }, t('main.subtitle')),
+          ),
+          h(ConfigSyncPage, { t }),
+        ),
+      )
+    }
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'config-sync: dictionaries')
-        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+        ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
           name: 'plugins.bundle.config',
           key: '@local/dsh-config-sync',
           locale: NS,
-        }, ConfigSyncPanel))
+        }, ConfigSyncPanel)), 'config-sync: bundle config')
+
+        // Sidebar quick entry + standalone main page. Optional on older builds
+        // where the layout service is absent: the bundle config entry remains.
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['layout'], (pageCtx) => {
+            const stopMain = pageCtx.slots.inject('main', () => pageCtx.slots.register({
+              name: 'main',
+              key: 'dsh-config-sync',
+              locale: NS,
+            }, ConfigSyncMainPage))
+            const stopSidebar = pageCtx.slots.inject('sidebar.panellist', () => pageCtx.slots.register({
+              name: 'sidebar.panellist',
+              id: 'dsh-config-sync',
+              order: 30,
+              label: () => pageCtx.locale.bind(NS)('panel.title'),
+              locale: NS,
+            }, SyncSidebarIcon))
+            return () => {
+              stopSidebar()
+              stopMain()
+            }
+          })
+        }
       },
     }
   },

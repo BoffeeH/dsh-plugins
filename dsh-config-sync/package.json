@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-config-sync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "在 DSH 里对比并恢复个人插件与设置；第一版只读取公开仓库，不推送、不静默安装、不静默覆盖。",

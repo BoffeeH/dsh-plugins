@@ -15,6 +15,7 @@ import {
   deepEqual,
   formatAgentLiveTheme,
   formatBool,
+  formatContentSummary,
   formatDesktopTheme,
   formatIndexes,
   formatLocale,
@@ -25,6 +26,7 @@ import {
   formatPerformance,
   formatReasoning,
   formatSeconds,
+  formatTargetLength,
   formatTranscript,
   humanError,
   summarizeWhaleBubble,
@@ -37,7 +39,9 @@ export const inject = ['webServer', 'pluginManager', 'configEditor']
 
 const ROUTE_BASE = '/dsh-config-sync'
 const CONFIG_PATH = 'Config/sync.json'
+const GLOBAL_AGENTS_PATH = 'Config/AGENTS.md'
 const DEFAULT_REPO_URL = 'https://github.com/BoffeeH/dsh-config'
+const DEFAULT_PLUGIN_REPO = 'https://github.com/BoffeeH/dsh-plugins'
 const DEFAULT_BRANCH = 'main'
 const STATE_FILE_NAME = '.dsh-config-sync.json'
 const BACKUP_DIR_NAME = 'dsh-config-sync'
@@ -55,10 +59,11 @@ const DEFAULT_PLUGIN_SETTINGS = {
 let runtimeHome = null
 
 class RepoError extends Error {
-  constructor(userMessage, cause) {
+  constructor(userMessage, cause, code) {
     super(userMessage, cause === undefined ? undefined : { cause })
     this.name = 'RepoError'
     this.userMessage = userMessage
+    this.code = code
   }
 }
 
@@ -83,9 +88,8 @@ function readJsonObject(file) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined
 }
 
-function writeJsonFile(file, value) {
+function writeTextFile(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const text = `${JSON.stringify(value, null, 2)}\n`
   const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
   try {
     fs.writeFileSync(temporary, text, { encoding: 'utf8', mode: 0o600 })
@@ -99,6 +103,10 @@ function writeJsonFile(file, value) {
     fs.rmSync(temporary, { force: true })
     throw error
   }
+}
+
+function writeJsonFile(file, value) {
+  writeTextFile(file, `${JSON.stringify(value, null, 2)}\n`)
 }
 
 function normalizeRepoUrl(input) {
@@ -154,6 +162,7 @@ function readLocalState() {
   return {
     repoUrl,
     branch,
+    syncGlobalAgents: raw?.syncGlobalAgents === true,
     lastResult: raw && raw.lastResult && typeof raw.lastResult === 'object' ? raw.lastResult : null,
     lastBackup: raw && typeof raw.lastBackup === 'string' ? raw.lastBackup : null,
   }
@@ -163,6 +172,7 @@ function writeLocalState(next) {
   writeJsonFile(stateFilePath(), {
     repoUrl: next.repoUrl,
     branch: next.branch,
+    syncGlobalAgents: next.syncGlobalAgents === true,
     lastResult: next.lastResult ?? null,
     lastBackup: next.lastBackup ?? null,
   })
@@ -193,7 +203,11 @@ function isNotFoundError(error) {
   return /\b404\b/.test(text) || /not found/i.test(text) || /no such file/i.test(text)
 }
 
-async function fetchWithCurl(url) {
+function missingFileError(relativePath) {
+  return new RepoError(`仓库里找不到 ${relativePath}，请确认仓库地址和分支。`, undefined, 'not-found')
+}
+
+async function fetchWithCurl(url, relativePath) {
   const curl = process.platform === 'win32' ? 'curl.exe' : 'curl'
   const args = ['-fsSL', '--max-time', '25']
   if (process.platform === 'win32') args.push('--ssl-no-revoke')
@@ -202,13 +216,13 @@ async function fetchWithCurl(url) {
     return await runExecutable(curl, args)
   } catch (error) {
     if (isNotFoundError(error)) {
-      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+      throw missingFileError(relativePath)
     }
     throw error
   }
 }
 
-async function fetchWithGit(owner, repo, branch) {
+async function fetchWithGit(owner, repo, branch, relativePath) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-sync-'))
   try {
     await runExecutable('git', [
@@ -218,21 +232,22 @@ async function fetchWithGit(owner, repo, branch) {
       timeout: 60_000,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     })
-    const file = path.join(directory, CONFIG_PATH)
+    const file = path.join(directory, ...relativePath.split('/'))
     try {
       return fs.readFileSync(file, 'utf8')
     } catch {
-      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+      throw missingFileError(relativePath)
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
   }
 }
 
-async function fetchRepositoryText(repoUrl, branch) {
+async function fetchRepositoryText(repoUrl, branch, relativePath = CONFIG_PATH) {
   const { owner, repo } = normalizeRepoUrl(repoUrl)
   const branchPath = branch.split('/').map(encodeURIComponent).join('/')
-  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${CONFIG_PATH}`
+  const filePath = relativePath.split('/').map(encodeURIComponent).join('/')
+  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${filePath}`
   let lastError
 
   try {
@@ -242,7 +257,7 @@ async function fetchRepositoryText(repoUrl, branch) {
       signal: AbortSignal.timeout(15_000),
     })
     if (response.status === 404) {
-      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+      throw missingFileError(relativePath)
     }
     if (!response.ok) {
       if (response.status >= 500) throw new Error(`HTTP ${response.status}`)
@@ -255,20 +270,29 @@ async function fetchRepositoryText(repoUrl, branch) {
   }
 
   try {
-    return await fetchWithCurl(rawUrl)
+    return await fetchWithCurl(rawUrl, relativePath)
   } catch (error) {
     if (error instanceof RepoError) throw error
     lastError = error
   }
 
   try {
-    return await fetchWithGit(owner, repo, branch)
+    return await fetchWithGit(owner, repo, branch, relativePath)
   } catch (error) {
     if (error instanceof RepoError) throw error
     lastError = error
   }
 
   throw new RepoError('仓库无法访问。请检查网络，或确认仓库地址和分支；如果是私有仓库，第一版暂不支持。', lastError)
+}
+
+async function fetchOptionalRepositoryText(repoUrl, branch, relativePath) {
+  try {
+    return await fetchRepositoryText(repoUrl, branch, relativePath)
+  } catch (error) {
+    if (error instanceof RepoError && error.code === 'not-found') return undefined
+    throw error
+  }
 }
 
 function isObject(value) {
@@ -426,10 +450,22 @@ const DSH_TARGETS = {
   defaultModel: { patchId: 'agent-default-model', packageName: '@deepseek-ai/dsh-agent-default-model' },
   uiChat: { patchId: 'ui-chat', packageName: '@deepseek-ai/dsh-client-ui-chat' },
   subagent: { patchId: 'subagent-model-selection-settings', packageName: '@deepseek-ai/dsh-tool-subagent' },
+  sessionTitle: { patchId: 'session-title-llm', packageName: '@deepseek-ai/dsh-session-title-first-prompt-llm' },
   agentLive: { patchId: 'dsh-agent-live', packageName: '@local/dsh-agent-live' },
   contextHealth: { patchId: 'dsh-context-health', packageName: '@local/dsh-context-health' },
   turnNotify: { patchId: 'dsh-turn-notify', packageName: '@local/dsh-turn-notify' },
   pluginMarket: { patchId: 'plugin-market', packageName: '@deepseek-ai/dsh-plugin-market' },
+}
+
+function pluginRepoUrlFromManifest(manifest) {
+  const urls = new Set()
+  for (const plugin of manifest.plugins) {
+    if (plugin.source.kind !== 'git') continue
+    const match = /^git\+(https:\/\/github\.com\/[^#]+?)(?:\.git)?#[0-9a-f]{40}/.exec(plugin.source.spec)
+    if (match) urls.add(match[1])
+  }
+  if (urls.size === 1) return [...urls][0]
+  return DEFAULT_PLUGIN_REPO
 }
 
 function readLocalDshSettings(snapshot, bundles) {
@@ -457,6 +493,14 @@ function readLocalDshSettings(snapshot, bundles) {
       allowedModels: Array.isArray(subagentConfig.allowedModels) ? subagentConfig.allowedModels : [],
     }
 
+  const sessionTitleConfig = snapshot.config(DSH_TARGETS.sessionTitle)
+  const sessionTitle = sessionTitleConfig === undefined
+    ? undefined
+    : {
+      targetWords: typeof sessionTitleConfig.targetWords === 'number' ? sessionTitleConfig.targetWords : undefined,
+      targetCjkCharacters: typeof sessionTitleConfig.targetCjkCharacters === 'number' ? sessionTitleConfig.targetCjkCharacters : undefined,
+    }
+
   const files = readLocalPreferences()
   const notifications = {}
   for (const field of NOTIFICATION_FIELDS) {
@@ -469,6 +513,7 @@ function readLocalDshSettings(snapshot, bundles) {
     performanceUsage,
     subagentEnabled: subagent.enabled,
     subagentModels: subagent.allowedModels,
+    sessionTitle,
     locale: typeof files.desktopLocale.desktop === 'string' ? files.desktopLocale.desktop : undefined,
     theme: typeof files.desktopTheme.desktop === 'string' ? files.desktopTheme.desktop : undefined,
     notifications,
@@ -891,6 +936,35 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
+  if (isObject(dsh.sessionTitle)) {
+    const localTitle = isObject(localDsh.sessionTitle) ? localDsh.sessionTitle : {}
+    for (const [key, title, failureLabel] of [
+      ['targetWords', '自动标题目标字数（英文）', '自动标题目标字数（英文）'],
+      ['targetCjkCharacters', '自动标题目标汉字数', '自动标题目标汉字数'],
+    ]) {
+      if (!Object.hasOwn(dsh.sessionTitle, key)) continue
+      const local = localTitle[key]
+      const remote = dsh.sessionTitle[key]
+      if (!deepEqual(local, remote)) {
+        add('dsh', {
+          id: `dsh:sessionTitle:${key}`,
+          kind: 'setting',
+          title,
+          subtitle: '会话标题',
+          local: formatTargetLength(local),
+          remote: formatTargetLength(remote),
+          severity: severityFor(local, remote),
+          choiceLabels: presentChoiceLabels(typeof local === 'number', typeof remote === 'number'),
+        }, {
+          type: 'config-edit',
+          target: DSH_TARGETS.sessionTitle,
+          fields: { [key]: remote },
+          failureLabel,
+        })
+      }
+    }
+  }
+
   if (Object.hasOwn(dsh, 'locale')) {
     const local = localDsh.locale
     const remote = dsh.locale
@@ -959,16 +1033,61 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
+  // Optional global AGENTS.md. It is off by default and only participates when
+  // the user turns it on and the repository actually contains Config/AGENTS.md.
+  if (manifest.globalAgentsEnabled === true && typeof manifest.globalAgents === 'string' && manifest.globalAgents.trim()) {
+    let localAgents
+    try {
+      localAgents = fs.readFileSync(path.join(dshHome(), 'AGENTS.md'), 'utf8')
+    } catch {
+      localAgents = undefined
+    }
+    if (typeof localAgents === 'string' && !localAgents.trim()) localAgents = undefined
+    const remoteAgents = manifest.globalAgents
+    if (localAgents !== remoteAgents) {
+      add('dsh', {
+        id: 'dsh:globalAgents',
+        kind: 'setting',
+        title: '全局 AGENTS.md',
+        subtitle: '所有工作区共用的说明',
+        local: formatContentSummary(localAgents),
+        remote: formatContentSummary(remoteAgents),
+        severity: severityFor(localAgents, remoteAgents),
+        choiceLabels: presentChoiceLabels(typeof localAgents === 'string', true),
+      }, {
+        type: 'agents-file',
+        content: remoteAgents,
+        failureLabel: '全局 AGENTS.md',
+      })
+    }
+  }
+
   const conflictCount = rows.filter((row) => row.severity === 'conflict').length
   const status = rows.length === 0 ? 'synced' : conflictCount > 0 ? 'conflict' : 'differences'
   return { groups, rows, actions, status, conflictCount }
 }
 
-function publicState({ repoUrl, branch, status, message, error, checkedAt, repoGeneratedAt, groups, lastResult }) {
+function publicState({
+  repoUrl,
+  branch,
+  status,
+  message,
+  error,
+  checkedAt,
+  repoGeneratedAt,
+  groups,
+  lastResult,
+  pluginRepoUrl = DEFAULT_PLUGIN_REPO,
+  syncGlobalAgents = false,
+  globalAgentsAvailable = null,
+}) {
   return {
     ok: true,
     repoUrl,
     branch,
+    pluginRepoUrl,
+    syncGlobalAgents,
+    globalAgentsAvailable,
     configPath: CONFIG_PATH,
     status,
     message,
@@ -991,6 +1110,9 @@ function baseState(local, overrides = {}) {
     repoGeneratedAt: null,
     groups: [],
     lastResult: local.lastResult,
+    syncGlobalAgents: local.syncGlobalAgents === true,
+    pluginRepoUrl: DEFAULT_PLUGIN_REPO,
+    globalAgentsAvailable: null,
     ...overrides,
   })
 }
@@ -1135,6 +1257,13 @@ async function executeAction(ctx, action) {
     return { notices }
   }
 
+  if (action.type === 'agents-file') {
+    if (typeof action.content !== 'string') throw new Error('全局 AGENTS.md 内容不完整。')
+    writeTextFile(path.join(dshHome(), 'AGENTS.md'), action.content)
+    notices.push('全局 AGENTS.md 已更新；新会话或下一次请求会读取它。')
+    return { notices }
+  }
+
   throw new Error('不支持的同步操作。')
 }
 
@@ -1160,6 +1289,7 @@ function createBackup(ctx) {
 
   const profileFiles = ['package.json', 'cordis.patch.yml', 'pnpm-lock.yaml', 'cordis.yml', 'compatibility.json']
   const homeFiles = [
+    'AGENTS.md',
     'cordis.patch.yml',
     'desktop-preferences.json',
     'desktop-preferences-extra.json',
@@ -1201,8 +1331,15 @@ function remainingGroups(plan, localIds, successIds) {
   return groups
 }
 
-async function planFromRepository(ctx, repoUrl, branch) {
+async function planFromRepository(ctx, repoUrl, branch, options = {}) {
   const manifest = await fetchManifest(repoUrl, branch)
+  manifest.globalAgentsEnabled = options.globalAgentsEnabled === true
+  if (manifest.globalAgentsEnabled) {
+    manifest.globalAgents = await fetchOptionalRepositoryText(repoUrl, branch, GLOBAL_AGENTS_PATH)
+  } else {
+    manifest.globalAgents = undefined
+  }
+  manifest.pluginRepoUrl = pluginRepoUrlFromManifest(manifest)
   const [bundles, snapshot] = await Promise.all([
     ctx.pluginManager.listBundles().then((list) => new Map(list.map((item) => [item.name, item]))),
     Promise.resolve()
@@ -1215,10 +1352,17 @@ async function checkRepository(ctx) {
   const local = readLocalState()
   const checkedAt = new Date().toISOString()
   try {
-    const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch)
+    const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch, {
+      globalAgentsEnabled: local.syncGlobalAgents,
+    })
     const state = publicState({
       repoUrl: local.repoUrl,
       branch: local.branch,
+      pluginRepoUrl: manifest.pluginRepoUrl,
+      syncGlobalAgents: local.syncGlobalAgents,
+      globalAgentsAvailable: local.syncGlobalAgents
+        ? (typeof manifest.globalAgents === 'string' && manifest.globalAgents.trim().length > 0)
+        : null,
       status: plan.status,
       message: plan.rows.length === 0
         ? '已是最新，没有需要处理的差异。'
@@ -1237,6 +1381,7 @@ async function checkRepository(ctx) {
     return publicState({
       repoUrl: local.repoUrl,
       branch: local.branch,
+      syncGlobalAgents: local.syncGlobalAgents,
       status: 'error',
       message,
       error: message,
@@ -1258,7 +1403,9 @@ async function applyChoices(ctx, rawChoices) {
   if (Object.keys(choices).length === 0) throw new Error('还没有选择任何项。')
 
   const local = readLocalState()
-  const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch)
+  const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch, {
+    globalAgentsEnabled: local.syncGlobalAgents,
+  })
   const known = new Set(plan.rows.map((row) => row.id))
   const stale = Object.keys(choices).filter((id) => !known.has(id))
   if (stale.length > 0) throw new Error('差异已经变化，请重新检查后再应用。')
@@ -1365,6 +1512,11 @@ async function applyChoices(ctx, rawChoices) {
   const state = publicState({
     repoUrl: local.repoUrl,
     branch: local.branch,
+    pluginRepoUrl: manifest.pluginRepoUrl,
+    syncGlobalAgents: local.syncGlobalAgents,
+    globalAgentsAvailable: local.syncGlobalAgents
+      ? (typeof manifest.globalAgents === 'string' && manifest.globalAgents.trim().length > 0)
+      : null,
     status,
     message,
     error: null,
@@ -1539,7 +1691,11 @@ export function apply(ctx, config = {}) {
       const body = await readRequestBody(req)
       const repoUrl = normalizeRepoUrl(body?.repoUrl).url
       const branch = normalizeBranch(body?.branch)
-      const next = { ...readLocalState(), repoUrl, branch, lastResult: null }
+      const current = readLocalState()
+      const syncGlobalAgents = typeof body?.syncGlobalAgents === 'boolean'
+        ? body.syncGlobalAgents
+        : current.syncGlobalAgents
+      const next = { ...current, repoUrl, branch, syncGlobalAgents, lastResult: null }
       writeLocalState(next)
       sendJson(res, 200, { ok: true, state: baseState(next) })
     } catch (error) {

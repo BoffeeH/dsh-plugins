@@ -140,6 +140,17 @@ export function formatMaxChars(value) {
   return `${value} 字`
 }
 
+export function formatTargetLength(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '未设置'
+  return `${value} 字`
+}
+
+export function formatContentSummary(text) {
+  if (typeof text !== 'string' || !text.trim()) return '未设置'
+  const lines = text.trim().split(/\r?\n/).length
+  return `有内容（${lines} 行，${text.trim().length} 字）`
+}
+
 export function formatIndexes(indexes) {
   if (!Array.isArray(indexes)) return '未设置'
   if (indexes.length === 0) return '未设置'
@@ -192,4 +203,3 @@ export function humanError(error) {
   if (!trimmed) return '操作失败，请重试。'
   return trimmed.length > 240 ? `${trimmed.slice(0, 240)}…` : trimmed
 }
-
