@@ -26,7 +26,7 @@ const SUMMARY_TIMEOUT_MS = 8_000
 const SUMMARY_INPUT_LIMIT = 2_000
 const SUMMARY_HEAD_CHARS = 1_500
 const SUMMARY_TAIL_CHARS = 500
-// Health formula and bands mirror @local/dsh-context-health 1.4.0. The health
+// Health formula, bands, and integer display mirror @local/dsh-context-health 1.4.1. The health
 // plugin owns the model; this copy only lets the Host attach its snapshot to a
 // notification without a browser round trip.
 const HEALTH_STAGE_LABELS = Object.freeze(['健康', '留意', '警戒', '新会话'])
@@ -479,11 +479,21 @@ function healthLevelForScore(score) {
   return 3
 }
 
+/**
+ * The integer shown in WeChat: round normally, but never claim a perfect 100
+ * before the score has actually reached 100 (99.7 → 99, 100 → 100).
+ */
+function healthDisplayScore(score) {
+  if (typeof score !== 'number' || !Number.isFinite(score)) return null
+  const clamped = Math.min(100, Math.max(0, score))
+  const rounded = Math.round(clamped)
+  if (clamped < 100 && rounded === 100) return 99
+  return rounded
+}
+
 function formatHealthScore(score) {
-  if (typeof score !== 'number' || !Number.isFinite(score)) return '—'
-  const rounded = Math.round(score * 10) / 10
-  if (rounded === 0 && score > 0) return '<0.1'
-  return String(rounded)
+  const value = healthDisplayScore(score)
+  return value === null ? '—' : String(value)
 }
 
 function updateHealthHighWater(previous, completedCompactions, percent) {
@@ -531,12 +541,14 @@ function healthSnapshotFor(health, percent, highWater) {
     + healthCompactionPoints(health.completedCompactions)
     + healthPrunePoints(health.prunedToolResults)
   const score = healthScoreForRisk(rawRisk)
+  const visibleScore = healthDisplayScore(score)
   const complete = peakPercent !== null && segmentPeakPercent !== null
-  const statusKnown = complete || score < HEALTH_SCORE_MIN.healthy
+  const statusKnown = complete || visibleScore < HEALTH_SCORE_MIN.healthy
   if (!statusKnown) {
     return { statusKnown: false, score: null, scorePartial: false, level: null, stage: HEALTH_UNRATED_LABEL }
   }
-  const level = healthLevelForScore(score)
+  // Use the same integer as the badge, so its stage never contradicts the score.
+  const level = healthLevelForScore(visibleScore)
   return { statusKnown: true, score, scorePartial: !complete, level, stage: HEALTH_STAGE_LABELS[level] }
 }
 

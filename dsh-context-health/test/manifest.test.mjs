@@ -19,7 +19,7 @@ const CLIENT_SOURCE = read('client.js')
 
 test('manifest identity, engine range, keywords, short description, and exports', () => {
   assert.equal(pkg.name, '@local/dsh-context-health')
-  assert.equal(pkg.version, '1.4.0')
+  assert.equal(pkg.version, '1.4.1')
   assert.equal(pkg.private, true)
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.3')
@@ -257,6 +257,10 @@ test('CSS: score hero, quiet 2px bar, host tokens only, and alert-strip step-asi
   assert.ok(s.includes('--cth-bar-system: color-mix(in srgb, var(--dsw-alias-chart-system) 70%, var(--dsw-alias-label-tertiary))'))
   assert.ok(s.includes('.cth-ctx-seg-other'))
   assert.ok(s.includes('.cth-msg-percent'))
+  assert.ok(s.includes('@keyframes cth-panel-in'), 'panel opens with a restrained fade/settle')
+  assert.ok(s.includes('radial-gradient(115% 140% at 0% 0%'), 'verdict uses a soft tone wash')
+  assert.ok(s.includes('border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 55%, transparent);'), 'action row is separated by a hairline')
+  assert.ok(s.includes('background: color-mix(in srgb, var(--cth-tone) 6%, transparent);'), 'action button is tonal, not a default outline')
   assert.ok(s.includes('--dsw-focus-ring-width'))
   assert.ok(s.includes('--dsw-focus-ring-color'))
   assert.equal(s.includes('--dsw-alias-separator-primary'), false)
@@ -321,7 +325,7 @@ function loadInstrumented({ localStorage } = {}) {
     'renderHealthBody', 'renderPanel', 'compressionRow', 'ContextHealthSettings', 'SETTINGS_CSS',
     'normalOccupancyPoints', 'overflowOccupancyPoints', 'compactionPoints', 'prunePoints',
     'effectiveRiskPoints', 'healthForRawRisk',
-    'formatScoreValue', 'levelForScore',
+    'displayScore', 'formatScoreValue', 'levelForScore',
     'HEALTH_SCORE_MIN', 'OCCUPANCY_BASELINE', 'OCCUPANCY_CEILING',
     'OCCUPANCY_NORMAL_MAX', 'OCCUPANCY_OVERFLOW_MAX',
     'COMPACTION_POINTS_BY_COUNT', 'PRUNE_POINTS_BY_BAND',
@@ -472,8 +476,15 @@ test('occupancy/compaction/pruning point tables and score bands', () => {
   assert.equal(pure.effectiveRiskPoints(0), 0)
   assert.ok(pure.effectiveRiskPoints(120) < 100)
   assert.equal(pure.formatScoreValue(27), '27')
-  assert.equal(pure.formatScoreValue(22.173), '22.2')
-  assert.equal(pure.formatScoreValue(0.0001), '<0.1')
+  assert.equal(pure.formatScoreValue(22.173), '22')
+  assert.equal(pure.formatScoreValue(0.0001), '0')
+  assert.equal(pure.formatScoreValue(0.5), '1')
+  assert.equal(pure.formatScoreValue(99.4), '99')
+  assert.equal(pure.formatScoreValue(99.7), '99')
+  assert.equal(pure.formatScoreValue(99.999), '99')
+  assert.equal(pure.formatScoreValue(100), '100')
+  assert.equal(pure.displayScore(99.7), 99)
+  assert.equal(pure.displayScore(100), 100)
 })
 
 test('calibration: compaction rounds drive the score; 4 rounds force handoff below 5', () => {
@@ -562,6 +573,13 @@ test('calibration: compaction rounds drive the score; 4 rounds force handoff bel
   const failed = model(pure, { p: 58, failed: 4 })
   closeTo(failed.score, healthFromRaw(12), 'failed compactions do not count')
   assert.equal(failed.level, 0)
+  // The visible integer is also the rating unit: 25.8 shows 26 and stays 警戒,
+  // rather than pairing "新会话" with a displayed 26.
+  const roundedBoundary = model(pure, { p: 67, comp: 2, prune: 25, storedPeak: 71 })
+  assert.equal(roundedBoundary.rawRiskPoints, 72)
+  closeTo(roundedBoundary.score, healthFromRaw(72), 'rounded threshold source score')
+  assert.equal(pure.formatScoreValue(roundedBoundary.score), '26')
+  assert.equal(roundedBoundary.level, 2)
   assert.equal(failed.health.failedCompactions, 4)
 })
 
@@ -719,9 +737,9 @@ test('score text/titles: global exponential formula, no hard floor, and copy rem
   const pure = loadInstrumented()
   const tZh = makeT(pure.zh)
   const live = model(pure, { p: 19, comp: 1, prune: 38, storedPeak: 69 })
-  assert.equal(pure.scoreText(live), '60.1')
+  assert.equal(pure.scoreText(live), '60')
   const title = pure.scoreTitle(live, tZh)
-  for (const phrase of ['健康分 60.1/100', '占用峰值 69%', '整段压缩 1 轮', '删减 38 条']) {
+  for (const phrase of ['健康分 60/100', '占用峰值 69%', '整段压缩 1 轮', '删减 38 条']) {
     assert.ok(title.includes(phrase), `title should include ${phrase}`)
   }
   assert.equal(title.includes('本次会话只降不升'), false)
@@ -731,16 +749,21 @@ test('score text/titles: global exponential formula, no hard floor, and copy rem
   closeTo(deep.score, healthFromRaw(120), '4 comps')
   assert.ok(deep.score > 0, 'health must not be clamped to 0')
   assert.ok(deep.score < 5, '4 comps score below 5')
-  assert.equal(pure.scoreText(deep), '4.2')
+  assert.equal(pure.scoreText(deep), '4')
   const deepTitle = pure.scoreTitle(deep, tZh)
-  assert.ok(deepTitle.includes('健康分 4.2/100'))
+  assert.ok(deepTitle.includes('健康分 4/100'))
   assert.ok(deepTitle.includes('整段压缩 4 轮'))
   assert.equal(deepTitle.includes('下限'), false)
   assert.equal(deepTitle.includes('封顶'), false)
   assert.equal(deepTitle.includes('累计扣分'), false)
+  // A score below 100 never rounds up into a perfect 100 (the 99.7 → 99 rule).
+  const almostPerfect = model(pure, { p: 30 })
+  assert.ok(almostPerfect.score > 99 && almostPerfect.score < 100)
+  assert.equal(pure.scoreText(almostPerfect), '99')
+  assert.equal(almostPerfect.level, 0)
   const partial = model(pure, { p: 80, health: null })
-  assert.equal(pure.scoreText(partial), '≤65.3')
-  assert.ok(pure.scoreTitle(partial, tZh).includes('健康分不超过 65.3/100'))
+  assert.equal(pure.scoreText(partial), '≤65')
+  assert.ok(pure.scoreTitle(partial, tZh).includes('健康分不超过 65/100'))
   const unrated = model(pure, { p: 20, health: null })
   assert.equal(pure.scoreText(unrated), '—')
   assert.equal(pure.scoreTitle(unrated, tZh), '暂不评分（数据未齐）')
@@ -754,19 +777,19 @@ test('pill: status + score by default, optional labelled occupancy, full aria in
     breakdown: { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 },
   })
   const off = pure.buildPillParts(live, tZh, false)
-  assert.deepEqual([...off.map((p) => p.text)], ['上下文', '警戒', '52.6 分'])
+  assert.deepEqual([...off.map((p) => p.text)], ['上下文', '警戒', '53 分'])
   assert.equal(off[2].noSep, true, 'score attaches to the status word')
   const on = pure.buildPillParts(live, tZh, true)
-  assert.deepEqual([...on.map((p) => p.text)], ['上下文', '警戒', '52.6 分', '占用 ~41%'])
+  assert.deepEqual([...on.map((p) => p.text)], ['上下文', '警戒', '53 分', '占用 ~41%'])
   const aria = pure.buildPillAria(live, tZh, false)
-  for (const phrase of ['状态：警戒', '健康分 52.6，满分 100', '占用约 41%', '本次占用峰值 69%', '对话消息 ~307K，占窗口 29%', '压缩：整段 1 轮 · 删减 38 条']) {
+  for (const phrase of ['状态：警戒', '健康分 53，满分 100', '占用约 41%', '本次占用峰值 69%', '对话消息 ~307K，占窗口 29%', '压缩：整段 1 轮 · 删减 38 条']) {
     assert.ok(aria.includes(phrase), `pill aria should include ${phrase}`)
   }
   assert.equal(aria.includes('本次会话只降不升'), false, 'removed monotonic copy must stay out of aria')
   const partial = model(pure, { p: 80, health: null })
   const partialAria = pure.buildPillAria(partial, tZh, false)
-  assert.ok(partialAria.includes('健康分不超过 65.3'))
-  assert.equal(pure.buildPillParts(partial, tZh, false)[2].text, '≤65.3 分')
+  assert.ok(partialAria.includes('健康分不超过 65'))
+  assert.equal(pure.buildPillParts(partial, tZh, false)[2].text, '≤65 分')
   const unrated = model(pure, { p: 20, health: null })
   assert.deepEqual([...pure.buildPillParts(unrated, tZh, false).map((p) => p.text)], ['上下文', '未评级'])
   assert.ok(pure.buildPillAria(unrated, tZh, false).includes('健康分暂时无法计算'))
@@ -838,7 +861,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   assert.ok(hasClass(rows[3], 'cth-handoff-row'))
   assert.equal(rows.some((n) => classOf(n).includes('meta') || classOf(n).includes('hero')), false)
   const verdictText = textOf(rows[0])
-  for (const phrase of ['健康分', '52.6', '/100', '警戒']) {
+  for (const phrase of ['健康分', '53', '/100', '警戒']) {
     assert.ok(verdictText.includes(phrase), `verdict should include ${phrase}`)
   }
   assert.equal(verdictText.includes('本次会话只降不升'), false)
@@ -871,7 +894,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   const partial = model(pure, { p: 80, health: null })
   const partialVerdict = textOf(pure.verdictNode(partial, tZh, renderSeat()))
   assert.ok(partialVerdict.includes('≤'))
-  assert.ok(partialVerdict.includes('65.3'))
+  assert.ok(partialVerdict.includes('65'))
   // Unrated/loading show — and no driver.
   const unrated = model(pure, { p: 20, health: null })
   const unratedVerdict = pure.verdictNode(unrated, tZh, renderSeat())
@@ -887,7 +910,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   const capped = model(pure, { p: 19, comp: 4 })
   const cappedVerdict = pure.verdictNode(capped, tZh, renderSeat())
   assert.ok(textOf(cappedVerdict).includes('新会话'))
-  assert.ok(textOf(cappedVerdict).includes('4.2'))
+  assert.ok(textOf(cappedVerdict).includes('4'))
   assert.equal(textOf(cappedVerdict).includes('已封顶'), false)
   assert.equal(textOf(cappedVerdict).includes('累计扣'), false)
 })

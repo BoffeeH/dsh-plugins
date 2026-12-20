@@ -301,7 +301,7 @@ window.__ModuleLoader__.load({
   /* Secondary occupancy accent: 2px high, muted, never darker than the host fill.
      Light: messages fill rel. luminance 0.31 vs host fill 0.29 → contrast 2.79:1
      vs panel (host 3.02:1), so the fill is lighter than the host's, not heavier. */
-  --cth-bar-track: var(--dsw-alias-interactive-bg-hover);
+  --cth-bar-track: color-mix(in srgb, var(--dsw-alias-label-tertiary) 12%, transparent);
   --cth-bar-messages: color-mix(in srgb, var(--dsw-alias-chart-messages) 72%, var(--dsw-alias-chart-system));
   --cth-bar-tools: color-mix(in srgb, var(--dsw-alias-chart-tools) 72%, var(--dsw-alias-chart-system));
   --cth-bar-system: color-mix(in srgb, var(--dsw-alias-chart-system) 70%, var(--dsw-alias-label-tertiary));
@@ -413,14 +413,14 @@ window.__ModuleLoader__.load({
   flex: none;
 }
 .cth-pill[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: color-mix(in srgb, var(--cth-tone) 8%, transparent);
 }
 .cth-pill:active {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: color-mix(in srgb, var(--cth-tone) 11%, transparent);
 }
 @media (hover: hover) {
   .cth-pill:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: color-mix(in srgb, var(--cth-tone) 7%, transparent);
   }
 }
 .cth-pill:focus-visible {
@@ -507,7 +507,8 @@ window.__ModuleLoader__.load({
   background: var(--dsw-specific-menu);
   backdrop-filter: var(--dsw-menu-backdrop-filter);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--dsw-elevation-prominent), inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
+  animation: cth-panel-in 150ms var(--ds-ease-in-out);
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
@@ -528,6 +529,10 @@ window.__ModuleLoader__.load({
   height: fit-content;
   min-height: 0;
   margin: 0;
+}
+@keyframes cth-panel-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @position-try --cth-ctx-window {
   position-area: none;
@@ -573,7 +578,7 @@ window.__ModuleLoader__.load({
   outline: none;
 }
 
-/* ---- ZONE 1 — VERDICT: full-bleed tone-tinted header (score + status + driver + chrome) ---- */
+/* ---- ZONE 1 — VERDICT: full-bleed tone-tinted header (score + status + close) ---- */
 .cth-verdict {
   display: flex;
   flex-direction: column;
@@ -581,9 +586,15 @@ window.__ModuleLoader__.load({
   margin: -12px -12px 12px;
   padding: 8px 12px 7px;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--cth-tone) var(--cth-tone-line), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--cth-tone) calc(var(--cth-tone-line) * 0.55), transparent);
   border-radius: var(--dsw-radius-lg) var(--dsw-radius-lg) 0 0;
-  background: color-mix(in srgb, var(--cth-tone) var(--cth-tone-soft), transparent);
+  background:
+    radial-gradient(115% 140% at 0% 0%,
+      color-mix(in srgb, var(--cth-tone) calc(var(--cth-tone-soft) + 5%), transparent) 0%,
+      transparent 68%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--cth-tone) var(--cth-tone-soft), transparent) 0%,
+      color-mix(in srgb, var(--cth-tone) calc(var(--cth-tone-soft) * 0.55), transparent) 100%);
   transition: background-color 160ms var(--ds-ease-in-out), border-color 160ms var(--ds-ease-in-out);
 }
 .cth-verdict-top {
@@ -598,7 +609,7 @@ window.__ModuleLoader__.load({
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
 }
@@ -634,8 +645,8 @@ window.__ModuleLoader__.load({
 .cth-score-num {
   font-size: var(--cth-score-size);
   line-height: var(--cth-score-line);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 .cth-score-none {
   font-size: 30px;
@@ -650,16 +661,17 @@ window.__ModuleLoader__.load({
   margin-right: 1px;
 }
 .cth-score-unit {
-  margin-left: 5px;
-  font-size: 12px;
+  margin-left: 6px;
+  font-size: 11px;
   line-height: 18px;
   font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--dsw-alias-label-secondary);
 }
 .cth-verdict-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex: none;
   font-size: 14px;
   line-height: 20px;
@@ -669,10 +681,11 @@ window.__ModuleLoader__.load({
 }
 .cth-verdict-dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--cth-tone-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cth-tone) 13%, transparent);
 }
 
 .cth-panel[data-cth-status='unrated'] .cth-verdict {
@@ -684,6 +697,7 @@ window.__ModuleLoader__.load({
 }
 .cth-panel[data-cth-status='unrated'] .cth-verdict-dot {
   background: var(--dsw-alias-label-tertiary);
+  box-shadow: none;
 }
 .cth-panel[data-cth-state='loading'] .cth-verdict {
   border-bottom: 1px dashed var(--dsw-alias-border-l3);
@@ -698,6 +712,7 @@ window.__ModuleLoader__.load({
 /* ---- ZONE 2 — EVIDENCE: occupancy (18px), total/window (13px), 2px×160 muted bar, messages (13px) ---- */
 .cth-ctx {
   margin-top: 0;
+  padding-top: 1px;
   min-width: 0;
 }
 .cth-ctx-line {
@@ -754,7 +769,7 @@ window.__ModuleLoader__.load({
   width: 100%;
   max-width: 100%;
   height: 2px;
-  margin-top: 3px;
+  margin-top: 4px;
   border-radius: 999px;
   corner-shape: round;
   background: var(--cth-bar-track);
@@ -786,12 +801,13 @@ window.__ModuleLoader__.load({
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 .cth-msg {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: 12px;
   line-height: 18px;
@@ -800,12 +816,14 @@ window.__ModuleLoader__.load({
 }
 .cth-msg-swatch {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  corner-shape: round;
   background: var(--cth-bar-messages);
 }
 .cth-msg-value {
+  margin-left: auto;
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
@@ -834,7 +852,7 @@ window.__ModuleLoader__.load({
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  margin-top: 6px;
+  margin-top: 9px;
   font-size: 12px;
   line-height: 18px;
 }
@@ -866,7 +884,9 @@ window.__ModuleLoader__.load({
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  margin-top: 7px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 55%, transparent);
 }
 .cth-action-btn {
   display: inline-flex;
@@ -874,9 +894,10 @@ window.__ModuleLoader__.load({
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--cth-tone) 16%, transparent);
+  border-radius: calc(var(--dsw-radius-sm) + 2px);
+  background: color-mix(in srgb, var(--cth-tone) 6%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -890,14 +911,16 @@ window.__ModuleLoader__.load({
   width: 14px;
   height: 14px;
   flex: none;
+  color: var(--cth-tone-ink);
 }
 @media (hover: hover) {
   .cth-action-btn:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    border-color: color-mix(in srgb, var(--cth-tone) 24%, transparent);
+    background: color-mix(in srgb, var(--cth-tone) 10%, transparent);
   }
 }
 .cth-action-btn:active:not(:disabled) {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: color-mix(in srgb, var(--cth-tone) 14%, transparent);
 }
 .cth-action-btn:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
@@ -1092,6 +1115,7 @@ html:has(.cth-panel) .cth-alert-dock {
 }
 @media (prefers-reduced-motion: reduce) {
   .cth-pill,
+  .cth-panel,
   .cth-pill .cth-ring-fill,
   .cth-verdict,
   .cth-icon-btn,
@@ -1368,12 +1392,21 @@ html:has(.cth-panel) .cth-alert-dock {
       return 100 - healthForRawRisk(rawRisk)
     }
 
-    /** Display helper: integers stay integers; fractional health shows one decimal. */
+    /**
+     * The integer shown to people: round normally, but never claim a perfect
+     * 100 before the score has actually reached 100 (99.7 → 99, 100 → 100).
+     */
+    function displayScore(score) {
+      if (typeof score !== 'number' || !Number.isFinite(score)) return null
+      const clamped = Math.min(100, Math.max(0, score))
+      const rounded = Math.round(clamped)
+      if (clamped < 100 && rounded === 100) return 99
+      return rounded
+    }
+
     function formatScoreValue(score) {
-      if (typeof score !== 'number' || !Number.isFinite(score)) return '—'
-      const rounded = Math.round(score * 10) / 10
-      if (rounded === 0 && score > 0) return '<0.1'
-      return String(rounded)
+      const value = displayScore(score)
+      return value === null ? '—' : String(value)
     }
 
     /** Integer health score → level. 100–80 healthy, 79–60 watch, 59–26 alert, ≤25 new session. */
@@ -1588,6 +1621,7 @@ html:has(.cth-panel) .cth-alert-dock {
       const riskPoints = effectiveRiskPoints(rawRiskPoints)
       // No hard clamp: the score is 100 minus the bounded effective deduction.
       const scoreCandidate = healthForRawRisk(rawRiskPoints)
+      const displayCandidate = displayScore(scoreCandidate)
       const complete = peakPercent !== null && hasHealth && segmentPeakPercent !== null
       // A persisted high-water proves the session already carried history; while
       // the health projection is still loading (or missing), do not rate from
@@ -1596,9 +1630,10 @@ html:has(.cth-panel) .cth-alert-dock {
       const historyGap = storedPeak !== null && !hasHealth
       // Incomplete data may only rate a session when the known lower-bound risk
       // already guarantees it is not healthy.
-      const statusKnown = complete || (!historyGap && scoreCandidate < HEALTH_SCORE_MIN.healthy)
+      const statusKnown = complete || (!historyGap && displayCandidate < HEALTH_SCORE_MIN.healthy)
       const score = statusKnown ? scoreCandidate : null
-      const level = statusKnown ? levelForScore(score) : 0
+      // Rate the same integer people see, so the label can never contradict the score.
+      const level = statusKnown ? levelForScore(displayCandidate) : 0
       const scorePartial = statusKnown && !complete
 
       // "First frame": no health unit and no occupancy source yet.

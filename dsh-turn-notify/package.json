@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-turn-notify",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "当你在电脑上连续一段时间没有操作、另一个对话刚好结束时，用微信发两行提醒：第一行是【状态】加会话标题，完成时第二行以「阶段 分数」开头并接 50 字以内摘要。",
@@ -16,8 +16,12 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "test"
   ],
+  "scripts": {
+    "test": "node --test test/health-display.test.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Turn notifications",
-    "description": "When your Windows PC has been idle for a while and another chat finishes, you get a two-line WeChat message: the first line is a 【status】 tag such as 【完成】 plus the chat title (the title is shortened so the first line stays within 18 characters); for completed chats the second line starts with a health badge like 「警戒 33.8」 and continues with a summary of up to 50 characters; errors, stops and replies that hit the length limit put a short explanation on the second line. Summaries are never cut short; AI is used only when the reply is too long to fit. DSH must stay running and a WeChat bot must already be connected."
+    "description": "When your Windows PC has been idle for a while and another chat finishes, you get a two-line WeChat message: the first line is a 【status】 tag such as 【完成】 plus the chat title (the title is shortened so the first line stays within 18 characters); for completed chats the second line starts with a health badge like 「警戒 34」 (an integer score) and continues with a summary of up to 50 characters; errors, stops and replies that hit the length limit put a short explanation on the second line. Summaries are never cut short; AI is used only when the reply is too long to fit. DSH must stay running and a WeChat bot must already be connected."
   }
 }
