@@ -52,6 +52,8 @@ const DEFAULT_PLUGIN_SETTINGS = {
   pluginMarketIndexes: [],
 }
 
+let runtimeHome = null
+
 class RepoError extends Error {
   constructor(userMessage, cause) {
     super(userMessage, cause === undefined ? undefined : { cause })
@@ -61,7 +63,7 @@ class RepoError extends Error {
 }
 
 function dshHome() {
-  return process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+  return runtimeHome || process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
 }
 
 function stateFilePath() {
@@ -1052,6 +1054,7 @@ async function executeAction(ctx, action) {
   const notices = []
   if (action.type === 'plugin-install') {
     const result = await ctx.pluginManager.installBundle(action.spec, {
+      saveExact: true,
       expected: { name: action.name, version: action.version },
     })
     ensureChangeResult(result, `安装「${action.name}」`)
@@ -1157,6 +1160,7 @@ function createBackup(ctx) {
 
   const profileFiles = ['package.json', 'cordis.patch.yml', 'pnpm-lock.yaml', 'cordis.yml', 'compatibility.json']
   const homeFiles = [
+    'cordis.patch.yml',
     'desktop-preferences.json',
     'desktop-preferences-extra.json',
     'desktop-locale.json',
@@ -1476,15 +1480,16 @@ function requireMethod(req, res, method) {
 
 export function apply(ctx, config = {}) {
   void config
+  runtimeHome = ctx.profileContext?.home ?? null
   let applying = false
 
-  const guard = (handler) => async (req, res) => {
+  const guard = (handler) => async (req, res, peer) => {
     try {
       if (!allowedRequest(ctx, req)) {
         sendJson(res, 403, { ok: false, error: '这个请求不是来自本机 DSH 页面。' })
         return
       }
-      await handler(req, res)
+      await handler(req, res, peer)
     } catch (error) {
       console.warn(`[dsh-config-sync] request failed: ${humanError(error)}`)
       sendJson(res, 500, { ok: false, error: humanError(error) })
@@ -1502,8 +1507,12 @@ export function apply(ctx, config = {}) {
     sendJson(res, 200, await checkRepository(ctx))
   })
 
-  const applyHandler = guard(async (req, res) => {
+  const applyHandler = guard(async (req, res, peer) => {
     if (!requireMethod(req, res, 'POST')) return
+    if (!peer || peer.principal?.kind !== 'owner') {
+      sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以应用改动。' })
+      return
+    }
     if (applying) {
       sendJson(res, 409, { ok: false, error: '上一次应用还没有完成，请稍等。' })
       return
@@ -1520,8 +1529,12 @@ export function apply(ctx, config = {}) {
     }
   })
 
-  const settingsHandler = guard(async (req, res) => {
+  const settingsHandler = guard(async (req, res, peer) => {
     if (!requireMethod(req, res, 'POST')) return
+    if (!peer || peer.principal?.kind !== 'owner') {
+      sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以修改仓库设置。' })
+      return
+    }
     try {
       const body = await readRequestBody(req)
       const repoUrl = normalizeRepoUrl(body?.repoUrl).url
@@ -1551,14 +1564,14 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: `${ROUTE_BASE}/apply`,
-    auth: 'anonymous',
+    auth: 'required',
     handler: applyHandler,
   }), 'dsh-config-sync: apply route')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: `${ROUTE_BASE}/settings`,
-    auth: 'anonymous',
+    auth: 'required',
     handler: settingsHandler,
   }), 'dsh-config-sync: settings route')
 }
