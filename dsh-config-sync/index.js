@@ -689,8 +689,12 @@ function readDynamicPluginSettings(bundles, snapshot) {
       const schema = entry?.fiber?.runtime?.Config
       if (raw === undefined && typeof schema !== 'function') continue
       const resolved = resolveSchemaFields(schema, raw)
+      // The plugin's own bundle/patch layer is the baseline another computer
+      // gets by default. Only values above that baseline (or values already
+      // present in the repository) are personalization differences.
+      const baseline = resolveSchemaFields(schema, isObject(row.inherited) ? row.inherited : {})
       const filteredFields = filterPluginFields(resolved.fields)
-      const filteredDefaults = filterPluginFields(resolved.defaults)
+      const filteredDefaults = filterPluginFields(baseline.fields)
       if (Object.keys(filteredFields).length === 0 && Object.keys(filteredDefaults).length === 0) continue
       rows.push({ patchId, packageName, fields: filteredFields, defaults: filteredDefaults })
       Object.assign(fields, filteredFields)
