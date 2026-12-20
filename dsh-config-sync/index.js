@@ -510,6 +510,7 @@ const FRIENDLY_PLUGIN_FIELDS = {
   '@local/dsh-context-health': new Set(['showPercent']),
   '@local/dsh-turn-notify': new Set(['maxChars', 'idleSeconds']),
   '@deepseek-ai/dsh-plugin-market': new Set(['indexes']),
+  '@deepseek-ai/dsh-experimental-plugin-market-bundle': new Set(['indexes']),
   'dsh-whale-widget': new Set(['size', 'bubble', 'usageSettings']),
 }
 
@@ -613,6 +614,41 @@ function resolveSchemaValue(schema, value) {
   return isObject(value) ? value : {}
 }
 
+function schemaObjectDefaults(schema) {
+  if (!isObject(schema) || !isObject(schema.dict)) return undefined
+  const defaults = {}
+  for (const [field, fieldSchema] of Object.entries(schema.dict)) {
+    if (isObject(fieldSchema?.meta) && Object.hasOwn(fieldSchema.meta, 'default')) {
+      defaults[field] = fieldSchema.meta.default
+      continue
+    }
+    if (typeof fieldSchema === 'function') {
+      try {
+        const value = fieldSchema(undefined)
+        if (value !== undefined) defaults[field] = value
+      } catch {
+        // Fields without a usable default stay absent.
+      }
+    }
+  }
+  return defaults
+}
+
+function resolveSchemaFields(schema, raw) {
+  const rawFields = isObject(raw) ? raw : {}
+  const objectDefaults = schemaObjectDefaults(schema)
+  if (objectDefaults) {
+    // Some DSH fields are volatile wrappers. Calling the whole object schema
+    // would turn them into {}; their field-level meta still carries the
+    // default, so merge defaults with the raw layer directly.
+    return { fields: { ...objectDefaults, ...rawFields }, defaults: objectDefaults }
+  }
+  return {
+    fields: resolveSchemaValue(schema, rawFields),
+    defaults: resolveSchemaValue(schema, undefined),
+  }
+}
+
 function describePluginField(field) {
   if (PLUGIN_FIELD_LABELS[field]) return PLUGIN_FIELD_LABELS[field]
   return field
@@ -652,10 +688,9 @@ function readDynamicPluginSettings(bundles, snapshot) {
       const raw = effectiveConfig(row)
       const schema = entry?.fiber?.runtime?.Config
       if (raw === undefined && typeof schema !== 'function') continue
-      const resolved = resolveSchemaValue(schema, raw)
-      const defaultFields = schema === undefined ? {} : resolveSchemaValue(schema, undefined)
-      const filteredFields = filterPluginFields(resolved)
-      const filteredDefaults = filterPluginFields(defaultFields)
+      const resolved = resolveSchemaFields(schema, raw)
+      const filteredFields = filterPluginFields(resolved.fields)
+      const filteredDefaults = filterPluginFields(resolved.defaults)
       if (Object.keys(filteredFields).length === 0 && Object.keys(filteredDefaults).length === 0) continue
       rows.push({ patchId, packageName, fields: filteredFields, defaults: filteredDefaults })
       Object.assign(fields, filteredFields)

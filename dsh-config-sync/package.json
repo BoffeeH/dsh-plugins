@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-config-sync",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "在 DSH 里动态同步本机已安装的插件及其设置，并维护 DSH 设置；确认后可上传到公开仓库，不静默安装、不静默覆盖。",
