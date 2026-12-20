@@ -141,6 +141,19 @@
       },
       "versions": [
         {
+          "version": "0.5.5",
+          "publishTimestamp": 1797788644,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "8e2b48d524c6d9b3b68b3a08e05fe21fccf2dd16",
+            "path": "dsh-config-sync"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
+        {
           "version": "0.5.4",
           "publishTimestamp": 1797788528,
           "source": {
