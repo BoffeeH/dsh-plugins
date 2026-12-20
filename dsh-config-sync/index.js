@@ -334,7 +334,6 @@ function validateManifest(value) {
   if (!Array.isArray(value.plugins)) throw new RepoError('仓库里的同步内容缺少插件清单。')
   if (value.dshSettings !== undefined && !isObject(value.dshSettings)) throw new RepoError('仓库里的 DSH 设置格式不对。')
   if (value.pluginSettings !== undefined && !isObject(value.pluginSettings)) throw new RepoError('仓库里的插件设置格式不对。')
-  if (value.whaleSettings !== undefined && !isObject(value.whaleSettings)) throw new RepoError('仓库里的鲸鱼设置格式不对。')
 
   const plugins = value.plugins.map((entry, index) => {
     if (!isObject(entry) || typeof entry.name !== 'string' || !entry.name) {
@@ -355,13 +354,20 @@ function validateManifest(value) {
     }
   })
 
+  const pluginSettings = { ...(value.pluginSettings ?? {}) }
+  // Older manifests kept this plugin's file-backed preferences in a separate
+  // top-level block. Fold it into pluginSettings so it is treated like every
+  // other online plugin's personalization.
+  if (!Object.hasOwn(pluginSettings, 'dsh-whale-widget') && isObject(value.whaleSettings)) {
+    pluginSettings['dsh-whale-widget'] = value.whaleSettings
+  }
+
   return {
     format: 1,
     generatedAt: typeof value.generatedAt === 'string' ? value.generatedAt : null,
     plugins,
     dshSettings: value.dshSettings ?? {},
-    pluginSettings: value.pluginSettings ?? {},
-    whaleSettings: value.whaleSettings ?? {},
+    pluginSettings,
   }
 }
 
@@ -391,7 +397,6 @@ function baseManifestOf(manifest) {
     plugins: manifest.plugins ?? [],
     dshSettings: manifest.dshSettings ?? {},
     pluginSettings: manifest.pluginSettings ?? {},
-    whaleSettings: manifest.whaleSettings ?? {},
   }))
 }
 
@@ -658,14 +663,14 @@ function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remo
   setPluginValue('@local/dsh-turn-notify', 'idleSeconds', localPlugins.turnNotifyIdleSeconds)
   setPluginValue('@deepseek-ai/dsh-plugin-market', 'indexes', localPlugins.pluginMarketIndexes)
 
-  const whale = next.whaleSettings
-  if (isObject(whale.size) && isObject(files.whaleSize)) {
+  const pluginPersonalization = isObject(ps['dsh-whale-widget']) ? ps['dsh-whale-widget'] : undefined
+  if (isObject(pluginPersonalization?.size) && isObject(files.whaleSize)) {
     const { updatedAt: _updatedAt, ...localSize } = files.whaleSize
-    whale.size = localSize
+    pluginPersonalization.size = localSize
   }
-  if (isObject(whale.bubble) && isObject(files.whaleBubble)) whale.bubble = files.whaleBubble
-  if (isObject(whale.usageSettings) && isObject(files.whaleUsage?.settings)) {
-    whale.usageSettings = files.whaleUsage.settings
+  if (isObject(pluginPersonalization?.bubble) && isObject(files.whaleBubble)) pluginPersonalization.bubble = files.whaleBubble
+  if (isObject(pluginPersonalization?.usageSettings) && isObject(files.whaleUsage?.settings)) {
+    pluginPersonalization.usageSettings = files.whaleUsage.settings
   }
 
   const manifestChanged = !deepEqual(next, base)
@@ -711,7 +716,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   const localPlugins = readLocalPluginSettings(snapshot, bundles)
   const dsh = manifest.dshSettings ?? {}
   const pluginSettings = manifest.pluginSettings ?? {}
-  const whale = manifest.whaleSettings ?? {}
+  const pluginPersonalization = isObject(pluginSettings['dsh-whale-widget']) ? pluginSettings['dsh-whale-widget'] : {}
 
   // ---------------------------------------------------------------- plugins
   for (const plugin of manifest.plugins) {
@@ -891,54 +896,54 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
-  // Whale widget preferences are normal plugin settings. Only the settings
-  // files are compared; the usage ledger/balance/history stay local.
+  // File-backed personalization for an online plugin. Only the settings files
+  // are compared; its usage ledger/balance/history stay local.
   {
-    const repoSize = isObject(whale.size) ? whale.size : undefined
+    const repoSize = isObject(pluginPersonalization.size) ? pluginPersonalization.size : undefined
     const localSize = localDsh.files.whaleSize
       ? Object.fromEntries(Object.entries(localDsh.files.whaleSize).filter(([key]) => key !== 'updatedAt'))
       : undefined
     if (repoSize && !deepEqual(localSize, repoSize)) {
       add('plugin-settings', {
-        id: 'whale:size',
+        id: 'plugin-setting:online-widget:appearance',
         kind: 'setting',
-        title: '鲸鱼挂件外观与音效',
-        subtitle: '余额鲸鱼',
+        title: '线上插件外观与音效',
+        subtitle: '线上插件',
         local: summarizeWhaleSize(localSize),
         remote: summarizeWhaleSize(repoSize),
         severity: severityFor(localSize, repoSize),
         choiceLabels: presentChoiceLabels(isObject(localSize), isObject(repoSize)),
-      }, { type: 'whale-file', group: 'size', data: repoSize, failureLabel: '鲸鱼挂件外观与音效' })
+      }, { type: 'whale-file', group: 'size', data: repoSize, failureLabel: '线上插件外观与音效' })
     }
 
-    const repoBubble = isObject(whale.bubble) ? whale.bubble : undefined
+    const repoBubble = isObject(pluginPersonalization.bubble) ? pluginPersonalization.bubble : undefined
     const localBubble = localDsh.files.whaleBubble
     if (repoBubble && !deepEqual(localBubble, repoBubble)) {
       add('plugin-settings', {
-        id: 'whale:bubble',
+        id: 'plugin-setting:online-widget:bubble',
         kind: 'setting',
-        title: '鲸鱼挂件点击气泡',
-        subtitle: '余额鲸鱼',
+        title: '线上插件点击气泡',
+        subtitle: '线上插件',
         local: summarizeWhaleBubble(localBubble),
         remote: summarizeWhaleBubble(repoBubble),
         severity: severityFor(localBubble, repoBubble),
         choiceLabels: presentChoiceLabels(isObject(localBubble), isObject(repoBubble)),
-      }, { type: 'whale-file', group: 'bubble', data: repoBubble, failureLabel: '鲸鱼挂件点击气泡' })
+      }, { type: 'whale-file', group: 'bubble', data: repoBubble, failureLabel: '线上插件点击气泡' })
     }
 
-    const repoUsage = isObject(whale.usageSettings) ? whale.usageSettings : undefined
+    const repoUsage = isObject(pluginPersonalization.usageSettings) ? pluginPersonalization.usageSettings : undefined
     const localUsage = isObject(localDsh.files.whaleUsage?.settings) ? localDsh.files.whaleUsage.settings : undefined
     if (repoUsage && !deepEqual(localUsage, repoUsage)) {
       add('plugin-settings', {
-        id: 'whale:usage',
+        id: 'plugin-setting:online-widget:usage',
         kind: 'setting',
-        title: '鲸鱼挂件用量提示与事件音效',
-        subtitle: '余额鲸鱼',
+        title: '线上插件用量提示与事件音效',
+        subtitle: '线上插件',
         local: summarizeWhaleUsage(localUsage),
         remote: summarizeWhaleUsage(repoUsage),
         severity: severityFor(localUsage, repoUsage),
         choiceLabels: presentChoiceLabels(isObject(localUsage), isObject(repoUsage)),
-      }, { type: 'whale-file', group: 'usage', data: repoUsage, failureLabel: '鲸鱼挂件用量提示与事件音效' })
+      }, { type: 'whale-file', group: 'usage', data: repoUsage, failureLabel: '线上插件用量提示与事件音效' })
     }
   }
 
@@ -1386,7 +1391,7 @@ async function executeAction(ctx, action) {
       const current = readJsonObject(file) ?? {}
       writeJsonFile(file, { ...current, settings: action.data })
     } else {
-      throw new Error('不支持的鲸鱼设置分组。')
+      throw new Error('不支持的插件设置分组。')
     }
     return { notices }
   }

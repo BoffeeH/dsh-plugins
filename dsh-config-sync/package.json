@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-config-sync",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "在 DSH 里对比、恢复个人插件与设置；确认后可把本机白名单配置上传到公开仓库，不静默安装、不静默覆盖。",
