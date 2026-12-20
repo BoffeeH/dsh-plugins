@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "title": {
+    "en": "BoffeeH DSH Plugins",
+    "zh": "BoffeeH 的 DSH 插件"
+  },
+  "description": {
+    "en": "Local DeepSeek Harness plugins maintained by BoffeeH.",
+    "zh": "BoffeeH 维护的本地 DeepSeek Harness 插件。"
+  },
+  "plugins": [
+    {
+      "name": "@local/dsh-agent-live",
+      "title": {
+        "en": "Agent Live",
+        "zh": "智能体直播"
+      },
+      "description": {
+        "en": "Agent live cards in the right sidebar.",
+        "zh": "在右侧栏显示每个智能体的直播卡片。"
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-agent-live"
+      },
+      "versions": [
+        {
+          "version": "0.11.0",
+          "publishTimestamp": 1797776799,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "8374af5dbfd72bcd4609a79ca198a7b2427d98ed",
+            "path": "dsh-agent-live"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@local/dsh-context-health",
+      "title": {
+        "en": "Context Health Alert",
+        "zh": "上下文健康提醒"
+      },
+      "description": {
+        "en": "Context health reminder below the composer.",
+        "zh": "在输入框下方显示上下文健康提醒。"
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-context-health"
+      },
+      "versions": [
+        {
+          "version": "1.4.0",
+          "publishTimestamp": 1797776799,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "8374af5dbfd72bcd4609a79ca198a7b2427d98ed",
+            "path": "dsh-context-health"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@local/dsh-turn-notify",
+      "title": {
+        "en": "Turn Notifications",
+        "zh": "任务完成通知"
+      },
+      "description": {
+        "en": "Send a WeChat notification when another session finishes while the computer is idle.",
+        "zh": "其他对话结束且电脑空闲时，通过微信发送通知。"
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-turn-notify"
+      },
+      "versions": [
+        {
+          "version": "0.6.0",
+          "publishTimestamp": 1797776799,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "8374af5dbfd72bcd4609a79ca198a7b2427d98ed",
+            "path": "dsh-turn-notify"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    }
+  ]
+}
