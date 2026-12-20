@@ -5,7 +5,7 @@
  *   - a pill showing only the status word by default (occupancy percentage can
  *     be enabled from the plugin's own settings; the preference is stored in
  *     the Host config, not in browser storage);
- *   - a small panel with a weighted health score, three token figures
+ *   - a small panel with a cumulative health score, three token figures
  *     (conversation messages, used context, context window), a segmented
  *     occupancy bar, one merged "compression" line, and the handoff button
  *     (no settings view inside the panel anymore);
@@ -30,21 +30,14 @@ window.__ModuleLoader__.load({
     const LEGACY_SHOW_PERCENT_KEY = 'dsh-context-health.showPercent'
 
     /**
-     * Per-session high-water occupancy, persisted so the cumulative risk (and
-     * the status) can never improve after a compaction or reload. The value is
-     * only an integer percentage; no message content is stored.
+     * Per-session high-water occupancy, persisted only for the diagnostic
+     * "session peak" reading in the panel and screen-reader copy. It no longer
+     * contributes to the health score. The value is only an integer
+     * percentage; no message content is stored.
      */
     const PEAK_STORAGE_PREFIX = 'dsh-context-health.peak.'
     const peakMemory = new Map()
     const peakListeners = new Set()
-    /**
-     * Per-session current-segment high-water: the highest occupancy seen since
-     * the last successful whole-span compaction, tagged with the completed
-     * compaction count. Stored as "<rounds>:<percent>" (integers only).
-     */
-    const SEGMENT_STORAGE_PREFIX = 'dsh-context-health.segment.'
-    const segmentMemory = new Map()
-    const segmentListeners = new Set()
 
     /** Delete the old localStorage switch value once this version loads. */
     function clearLegacyShowPercent() {
@@ -151,7 +144,7 @@ window.__ModuleLoader__.load({
       'panel.messagesLabel': '对话消息',
       'panel.scoreLabel': '健康分',
       'panel.compressionLabel': '压缩',
-      'panel.percentTitle': '已用 {current}（当前）· 会话峰值 {peak}（健康分按峰值计；20%–69.3% 为自动压缩线）',
+      'panel.percentTitle': '已用 {current}（当前）· 会话峰值 {peak}（仅显示，不计入健康分）',
       'panel.compositionTitle': '组成：系统提示词 {system} · 工具定义 {tools} · 对话消息 {messages}',
       'panel.compositionTitleOther': '组成：系统提示词 {system} · 工具定义 {tools} · 对话消息 {messages} · 其他 {other}',
       'panel.messagesTitle': '对话消息约 {compact}（精确值 {raw}）',
@@ -162,8 +155,8 @@ window.__ModuleLoader__.load({
       'panel.barAriaSimple': '已用约 {percent}%',
       'panel.scoreUnrated': '暂不评分（数据未齐）',
 
-      'score.title': '健康分 {score}/100 · 占用峰值 {peak}% · 整段压缩 {compaction} 轮 · 删减 {prune} 条（20%–69.3% 为自动压缩线）',
-      'score.titlePartial': '健康分不超过 {score}/100（数据未收齐，缺失项暂按 0 计）· 占用峰值 {peak}% · 整段压缩 {compaction} 轮 · 删减 {prune} 条',
+      'score.title': '健康分 {score}/100 · 整段压缩 {compaction} 轮 · 删减 {prune} 条',
+      'score.titlePartial': '健康分不超过 {score}/100（数据未收齐，缺失项暂按 0 计）· 整段压缩 {compaction} 轮 · 删减 {prune} 条',
 
       'compress.full': '整段 {count} 轮',
       'compress.removed': '删减 {count} 条',
@@ -232,7 +225,7 @@ window.__ModuleLoader__.load({
       'panel.messagesLabel': 'Messages',
       'panel.scoreLabel': 'Score',
       'panel.compressionLabel': 'Compaction',
-      'panel.percentTitle': 'Used {current} (current) · session peak {peak} (health uses peak; 20%–69.3% is the auto-compaction line)',
+      'panel.percentTitle': 'Used {current} (current) · session peak {peak} (display only; not part of the health score)',
       'panel.compositionTitle': 'Composition: system prompt {system} · tool definitions {tools} · messages {messages}',
       'panel.compositionTitleOther': 'Composition: system prompt {system} · tool definitions {tools} · messages {messages} · other {other}',
       'panel.messagesTitle': 'Messages ~{compact} (exactly {raw})',
@@ -243,8 +236,8 @@ window.__ModuleLoader__.load({
       'panel.barAriaSimple': 'About {percent}% used',
       'panel.scoreUnrated': 'Not scored yet (data incomplete)',
 
-      'score.title': 'Health score {score}/100 · peak occupancy {peak}% · whole-span compaction {compaction} rounds · pruning {prune} items (20%–69.3% is the auto-compaction ceiling)',
-      'score.titlePartial': 'Health score at most {score}/100 (data incomplete; missing factors count as 0) · peak occupancy {peak}% · whole-span compaction {compaction} rounds · pruning {prune} items',
+      'score.title': 'Health score {score}/100 · whole-span compaction {compaction} rounds · pruning {prune} items',
+      'score.titlePartial': 'Health score at most {score}/100 (data incomplete; missing factors count as 0) · whole-span compaction {compaction} rounds · pruning {prune} items',
 
       'compress.full': 'whole-span ×{count}',
       'compress.removed': 'pruning ×{count}',
@@ -1244,6 +1237,7 @@ html:has(.cth-panel) .cth-alert-dock {
       prunedToolResults: 0,
       compactionShadowedTokens: 0,
       prunedTokens: 0,
+      prunedRemovedTokens: 0,
     })
     const HEALTH_FIELDS = Object.freeze([
       'completedCompactions',
@@ -1251,6 +1245,7 @@ html:has(.cth-panel) .cth-alert-dock {
       'prunedToolResults',
       'compactionShadowedTokens',
       'prunedTokens',
+      'prunedRemovedTokens',
     ])
 
     function isRecord(value) {
@@ -1280,6 +1275,7 @@ html:has(.cth-panel) .cth-alert-dock {
         prunedToolResults: safeCount(value.prunedToolResults),
         compactionShadowedTokens: safeCount(value.compactionShadowedTokens),
         prunedTokens: safeCount(value.prunedTokens),
+        prunedRemovedTokens: safeCount(value.prunedRemovedTokens),
       }
     }
 
@@ -1293,7 +1289,7 @@ html:has(.cth-panel) .cth-alert-dock {
     }
 
     // ---------------------------------------------------------------------
-    // Monotonic cumulative-risk health model (0–100 health; only worsens)
+    // Cumulative-risk health model (0–100 health; only worsens)
     // ---------------------------------------------------------------------
     //
     // The score is a single global Weibull/stretched-exponential survival curve
@@ -1301,67 +1297,47 @@ html:has(.cth-panel) .cth-alert-dock {
     //
     //   health = 100 × exp(−(rawRisk / RISK_SCALE) ^ RISK_SHAPE)
     //
-    // There is no piecewise linear region and no max(0, …) clamp. The shape
-    // exponent > 1 makes the late rounds fall faster, matching the chosen
-    // 1–2 轮轻、3 轮警戒、4 轮必须交接 calibration without a hard cliff in
-    // the formula. RISK_SCALE/RISK_SHAPE are the only global curve parameters.
+    // There is no piecewise linear region and no max(0, …) clamp. RISK_SCALE
+    // and RISK_SHAPE are the only global curve parameters.
     //
     // Inputs:
-    //   - segment occupancy q: the highest current occupancy since the last
-    //     successful whole-span compaction (persisted per session together with
-    //     the round count, reset when that count increases). It contributes
-    //     0–15 points from 20%→69.3%. The global session peak only contributes
-    //     an overflow safety term above 69.3% (0–60 at 100%), so losing the
-    //     segment peak cannot erase the history of a failed compaction.
     //   - completed whole-span compactions (cumulative, incl. inherited):
-    //     0/1/2/3/4/5 → 0/15/30/63/120/140, then +20 per extra round. This is
-    //     the primary driver; the round-4 jump is what pushes 4 rounds below 5.
-    //   - pruned old tool outputs: 0/1–9/10–24/≥25 → 0/8/16/25 (the
-    //     subagent's calibrated secondary damage).
+    //     0/1/2/3/4/5 → 0/15/30/63/120/140, then +20 per extra round.
+    //   - removed old tool-output text: linear in the net heuristic tokens
+    //     actually removed (the middle cut from each pruned tool result),
+    //     capped at 25 once one full window has been removed cumulatively.
     //   - failed compactions are display-only and never contribute.
+    //
+    // Occupancy, session peak, and context-window pressure are display-only.
+    // They are deliberately NOT part of the health score: reaching a full
+    // window or a high occupancy is a capacity/cost condition, not evidence
+    // that model quality has degraded.
     //
     // Bands remain 健康 ≥80 / 留意 60–79 / 警戒 26–59 / 新会话 ≤25.
     //
-    // Monotonicity: q is a per-segment high-water; compactions, pruned counts
-    // are non-decreasing. When a compaction resets q, its maximum contribution
-    // (15) is no larger than the next compaction's increment (15/15/33/57/20…),
-    // so raw risk never falls and health never rises on compactions. The global
-    // peak and segment state are persisted in localStorage and mirrored in memory.
+    // Monotonicity (fixed window): completed compaction counts and removed
+    // token totals are non-decreasing, so raw risk only grows and health never
+    // rises. A model/window switch re-prices the removal ratio.
     const HEALTH_SCORE_MIN = Object.freeze({ healthy: 80, watch: 60, alert: 26 })
-    const OCCUPANCY_BASELINE = 20
-    const OCCUPANCY_CEILING = 69.3
-    const OCCUPANCY_CEILING_FLOOR = 69
-    const OCCUPANCY_NORMAL_MAX = 15
-    const OCCUPANCY_OVERFLOW_MAX = 60
+    /** Display-only conservative peak after any whole-span compaction. */
+    const PEAK_DISPLAY_FLOOR = 69
     /** Raw cumulative points by completed whole-span compaction count (0..5). */
     const COMPACTION_POINTS_BY_COUNT = Object.freeze([0, 15, 30, 63, 120, 140])
     const COMPACTION_EXTRA_POINTS = 20
-    /** Raw cumulative points by pruned old tool-output count (0, 1–9, 10–24, ≥25). */
-    const PRUNE_POINTS_BY_BAND = Object.freeze([0, 8, 16, 25])
+    /**
+     * Linear pruning weight: raw risk points per 1% of the context window
+     * removed from old tool-output text. The evidence's primary unit is the
+     * pre-deletion context: 0.20 points per 1% removed (15 / 72.9% median
+     * compaction, CompactionBench). The plugin can cheaply use the model window,
+     * so this is the window-unit reference at roughly 80% prompt occupancy:
+     * 0.20 / 0.8 = 0.25. It is an evidence-guided prior, not a performance law.
+     */
+    const PRUNE_RISK_PER_WINDOW_PERCENT = 0.25
+    /** One full window of cumulative removed text reaches the old 25 ceiling. */
+    const PRUNE_RISK_CAP = 25
     /** Global curve: health = 100 × exp(−(raw / scale) ^ shape). */
     const RISK_SCALE = 60
     const RISK_SHAPE = 5 / 3
-
-    function clamp01(value) {
-      if (!Number.isFinite(value)) return 0
-      return value <= 0 ? 0 : value >= 1 ? 1 : value
-    }
-
-    /** 0–15 points for the current-segment high-water occupancy (20%→69.3%). */
-    function normalOccupancyPoints(percent) {
-      if (typeof percent !== 'number' || !Number.isFinite(percent)) return null
-      if (percent <= OCCUPANCY_BASELINE) return 0
-      const ratio = clamp01((percent - OCCUPANCY_BASELINE) / (OCCUPANCY_CEILING - OCCUPANCY_BASELINE))
-      return Math.round(ratio * OCCUPANCY_NORMAL_MAX)
-    }
-
-    /** 0–60 safety overflow above the 69.3% auto-compaction line (global peak). */
-    function overflowOccupancyPoints(peakPercent) {
-      if (typeof peakPercent !== 'number' || !Number.isFinite(peakPercent)) return null
-      if (peakPercent <= OCCUPANCY_CEILING) return 0
-      const ratio = clamp01((peakPercent - OCCUPANCY_CEILING) / (100 - OCCUPANCY_CEILING))
-      return Math.round(ratio * OCCUPANCY_OVERFLOW_MAX)
-    }
 
     /** Cumulative whole-span compaction points; no upper cap, failed rounds excluded. */
     function compactionPoints(count) {
@@ -1371,11 +1347,15 @@ html:has(.cth-panel) .cth-alert-dock {
       return COMPACTION_POINTS_BY_COUNT[last] + (safe - last) * COMPACTION_EXTRA_POINTS
     }
 
-    /** Cumulative tool-output pruning points (caps at 25). */
-    function prunePoints(count) {
-      const safe = safeCount(count)
-      const band = safe >= 25 ? 3 : safe >= 10 ? 2 : safe >= 1 ? 1 : 0
-      return PRUNE_POINTS_BY_BAND[band]
+    /**
+     * Linear tool-output pruning points from the net removed token mass,
+     * expressed as a percentage of the current context window, capped at 25.
+     */
+    function prunePoints(removedTokens, contextWindow) {
+      if (typeof removedTokens !== 'number' || !Number.isFinite(removedTokens) || removedTokens <= 0) return 0
+      if (typeof contextWindow !== 'number' || !Number.isFinite(contextWindow) || contextWindow <= 0) return null
+      const windowPercent = (removedTokens / contextWindow) * 100
+      return Math.min(PRUNE_RISK_CAP, windowPercent * PRUNE_RISK_PER_WINDOW_PERCENT)
     }
 
     /**
@@ -1472,91 +1452,20 @@ html:has(.cth-panel) .cth-alert-dock {
       return readStoredPeak(sessionId)
     }
 
-    function normalizeSegment(value) {
-      if (!isRecord(value)) return null
-      if (typeof value.rounds !== 'number' || !Number.isFinite(value.rounds) || value.rounds < 0) return null
-      if (typeof value.fill !== 'number' || !Number.isFinite(value.fill)) return null
-      return {
-        rounds: Math.floor(value.rounds),
-        fill: Math.min(100, Math.max(0, Math.round(value.fill))),
-      }
-    }
-
-    function parseStoredSegment(text) {
-      if (typeof text !== 'string' || text === '') return null
-      const parts = text.split(':')
-      if (parts.length !== 2) return null
-      return normalizeSegment({ rounds: Number(parts[0]), fill: Number(parts[1]) })
-    }
-
-    function segmentStorageKey(sessionId) {
-      return SEGMENT_STORAGE_PREFIX + String(sessionId === null || sessionId === undefined ? 'default' : sessionId)
-    }
-
-    /** Read the per-segment high-water; storage and memory are merged by round then fill. */
-    function readStoredSegment(sessionId) {
-      if (sessionId === null || sessionId === undefined) return null
-      let stored = null
-      try {
-        if (typeof localStorage !== 'undefined') stored = parseStoredSegment(localStorage.getItem(segmentStorageKey(sessionId)))
-      } catch (_error) {
-        stored = null
-      }
-      const memory = normalizeSegment(segmentMemory.get(String(sessionId)))
-      if (memory === null) return stored
-      if (stored === null) return memory
-      if (memory.rounds !== stored.rounds) return memory.rounds > stored.rounds ? memory : stored
-      return { rounds: memory.rounds, fill: Math.max(memory.fill, stored.fill) }
-    }
-
-    /** Persist increases within a round; a higher round count resets the segment. */
-    function writeStoredSegment(sessionId, rounds, fill) {
-      if (sessionId === null || sessionId === undefined) return
-      const next = normalizeSegment({ rounds, fill })
-      if (next === null) return
-      const previous = readStoredSegment(sessionId)
-      if (previous !== null) {
-        if (next.rounds < previous.rounds) return
-        if (next.rounds === previous.rounds && next.fill <= previous.fill) return
-      }
-      const key = String(sessionId)
-      segmentMemory.set(key, next)
-      try {
-        if (typeof localStorage !== 'undefined') localStorage.setItem(segmentStorageKey(sessionId), next.rounds + ':' + next.fill)
-      } catch (_error) {
-        // Blocked storage: memory still keeps this page's segment high-water.
-      }
-      segmentListeners.forEach((listener) => {
-        try { listener() } catch (_error) { /* a dead listener must not break persistence */ }
-      })
-    }
-
-    /** Subscribe to segment changes and return the stored segment for this session. */
-    function useSegmentPeak(sessionId) {
-      const [, setTick] = React.useState(0)
-      React.useEffect(() => {
-        const listener = () => setTick((value) => value + 1)
-        segmentListeners.add(listener)
-        return () => { segmentListeners.delete(listener) }
-      }, [])
-      return readStoredSegment(sessionId)
-    }
-
     /**
      * Derive everything the surfaces display from the projection values plus
-     * the persisted global peak and current-segment high-water.
+     * the persisted diagnostic peak.
      *
      * Occupancy uses `projectedTokens ?? pressureTokens`; when both are absent
      * and all three breakdown figures are valid, it falls back to their sum.
-     * Window unknown/non-positive means no current percentage; a stored peak or
-     * a completed compaction can still supply the peak-occupancy points.
+     * Window unknown/non-positive means no current percentage.
      *
-     * The cumulative risk is segment occupancy + peak overflow + compaction +
-     * pruning. A complete reading has all four; incomplete data uses known
-     * factors as a lower bound on risk and only rates when that already drops
-     * health below 80. Failed compactions never contribute.
+     * The health score is compaction rounds + linear removed-token pruning.
+     * Occupancy and peak are display-only. The window is needed only to turn
+     * removed tokens into a percentage for the pruning term; if it is missing
+     * while removed tokens exist, the score stays unrated rather than guessing.
      */
-    function deriveModel(healthRaw, pressureRaw, breakdownRaw, storedPeakRaw, storedSegmentRaw) {
+    function deriveModel(healthRaw, pressureRaw, breakdownRaw, storedPeakRaw) {
       const health = normalizeHealth(healthRaw)
       const hasHealth = health !== null
       const counts = health ?? ZERO_COUNTS
@@ -1594,50 +1503,32 @@ html:has(.cth-panel) .cth-alert-dock {
         ? null
         : Math.min(100, Math.round((breakdown.messageTokens / contextWindow) * 100))
 
-      // High-water occupancy: current reading, persisted peak, and the
-      // auto-compaction floor implied by any completed compaction.
+      // Display-only high-water occupancy: current reading, persisted peak,
+      // and the conservative floor implied by any completed compaction.
       const storedPeak = normalizePeak(storedPeakRaw)
       const peaks = []
       if (percent !== null) peaks.push(percent)
       if (storedPeak !== null) peaks.push(storedPeak)
-      if (hasHealth && counts.completedCompactions > 0) peaks.push(OCCUPANCY_CEILING_FLOOR)
+      if (hasHealth && counts.completedCompactions > 0) peaks.push(PEAK_DISPLAY_FLOOR)
       const peakPercent = peaks.length > 0 ? Math.max(...peaks) : null
 
-      // Segment high-water q: current reading or a stored same-round reading.
-      const storedSegment = normalizeSegment(storedSegmentRaw)
-      const segmentCandidates = []
-      if (percent !== null) segmentCandidates.push(percent)
-      if (hasHealth && storedSegment !== null && storedSegment.rounds === counts.completedCompactions) {
-        segmentCandidates.push(storedSegment.fill)
-      }
-      const segmentPeakPercent = segmentCandidates.length > 0 ? Math.max(...segmentCandidates) : null
-
-      const normalOccupancy = segmentPeakPercent === null ? null : normalOccupancyPoints(segmentPeakPercent)
-      const overflowOccupancy = peakPercent === null ? null : overflowOccupancyPoints(peakPercent)
-      const occupancy = (normalOccupancy ?? 0) + (overflowOccupancy ?? 0)
       const compaction = hasHealth ? compactionPoints(counts.completedCompactions) : null
-      const prune = hasHealth ? prunePoints(counts.prunedToolResults) : null
-      const rawRiskPoints = occupancy + (compaction ?? 0) + (prune ?? 0)
+      const prune = hasHealth ? prunePoints(counts.prunedRemovedTokens, contextWindow) : null
+      const rawRiskPoints = (compaction ?? 0) + (prune ?? 0)
       const riskPoints = effectiveRiskPoints(rawRiskPoints)
       // No hard clamp: the score is 100 minus the bounded effective deduction.
       const scoreCandidate = healthForRawRisk(rawRiskPoints)
       const displayCandidate = displayScore(scoreCandidate)
-      const complete = peakPercent !== null && hasHealth && segmentPeakPercent !== null
-      // A persisted high-water proves the session already carried history; while
-      // the health projection is still loading (or missing), do not rate from
-      // occupancy alone — that could briefly show 留意 before the cumulative
-      // counts arrive (a transient improvement / rollback on reload).
-      const historyGap = storedPeak !== null && !hasHealth
-      // Incomplete data may only rate a session when the known lower-bound risk
-      // already guarantees it is not healthy.
-      const statusKnown = complete || (!historyGap && displayCandidate < HEALTH_SCORE_MIN.healthy)
+      // The removed-token term cannot be priced without a window; do not guess.
+      const riskIncomplete = hasHealth && prune === null && counts.prunedRemovedTokens > 0
+      const statusKnown = hasHealth && !riskIncomplete
       const score = statusKnown ? scoreCandidate : null
       // Rate the same integer people see, so the label can never contradict the score.
       const level = statusKnown ? levelForScore(displayCandidate) : 0
-      const scorePartial = statusKnown && !complete
+      const scorePartial = false
 
       // "First frame": no health unit and no occupancy source yet.
-      const ready = hasHealth || used !== null || breakdown !== null || storedPeak !== null || storedSegment !== null
+      const ready = hasHealth || used !== null || breakdown !== null || storedPeak !== null
 
       return {
         health: counts,
@@ -1649,13 +1540,9 @@ html:has(.cth-panel) .cth-alert-dock {
         source,
         percent,
         peakPercent,
-        segmentPeakPercent,
         approximate,
         messages: breakdown === null ? null : breakdown.messageTokens,
         messagesPercent,
-        normalOccupancyPoints: normalOccupancy,
-        overflowOccupancyPoints: overflowOccupancy,
-        occupancyPoints: occupancy,
         compactionPoints: compaction,
         prunePoints: prune,
         rawRiskPoints,
@@ -1673,18 +1560,12 @@ html:has(.cth-panel) .cth-alert-dock {
       const pressure = useProjection('contextPressure')
       const breakdown = useProjection('contextBreakdown')
       const storedPeak = usePeakPercent(sessionId)
-      const storedSegment = useSegmentPeak(sessionId)
-      const model = deriveModel(health, pressure, breakdown, storedPeak, storedSegment)
+      const model = deriveModel(health, pressure, breakdown, storedPeak)
       React.useEffect(() => {
         if (model.peakPercent !== null && (storedPeak === null || model.peakPercent > storedPeak)) {
           writeStoredPeak(sessionId, model.peakPercent)
         }
       }, [model.peakPercent, sessionId, storedPeak])
-      React.useEffect(() => {
-        if (model.hasHealth && model.segmentPeakPercent !== null) {
-          writeStoredSegment(sessionId, model.health.completedCompactions, model.segmentPeakPercent)
-        }
-      }, [model.hasHealth, model.segmentPeakPercent, model.health.completedCompactions, sessionId, storedSegment])
       return model
     }
 
@@ -1767,7 +1648,6 @@ html:has(.cth-panel) .cth-alert-dock {
         score: formatScoreValue(model.score),
         compaction: model.health.completedCompactions,
         prune: model.health.prunedToolResults,
-        peak: model.peakPercent === null ? '—' : model.peakPercent,
       })
     }
 
@@ -1888,7 +1768,7 @@ html:has(.cth-panel) .cth-alert-dock {
         parts.push(t('a11y.score', { score: formatScoreValue(model.score) }))
       }
       // Full information stays available to hover/screen readers, including
-      // the high-water occupancy the cumulative occupancy points are based on.
+      // the diagnostic high-water occupancy (display-only, never scored).
       if (model.percent === null) {
         parts.push(t('a11y.occupancyUnknown'))
       } else if (model.source === 'breakdown') {

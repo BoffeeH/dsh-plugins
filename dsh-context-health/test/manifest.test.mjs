@@ -19,7 +19,7 @@ const CLIENT_SOURCE = read('client.js')
 
 test('manifest identity, engine range, keywords, short description, and exports', () => {
   assert.equal(pkg.name, '@local/dsh-context-health')
-  assert.equal(pkg.version, '1.4.1')
+  assert.equal(pkg.version, '1.5.0')
   assert.equal(pkg.private, true)
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.engines.dsh, '^0.3.0-rc.3')
@@ -56,7 +56,7 @@ test('manifest identity, engine range, keywords, short description, and exports'
   assert.equal(pkg.scripts.test.includes('client.test'), false)
 })
 
-test('locale meta explains the calibrated bands, deductions, peak storage, and limits', () => {
+test('locale meta explains the new compaction/pruning model and limits', () => {
   const zh = readJson('locale/zh.json')
   const en = readJson('locale/en.json')
   assert.equal(zh.meta.title, '上下文健康提醒')
@@ -67,22 +67,21 @@ test('locale meta explains the calibrated bands, deductions, peak storage, and l
   assert.ok(en.meta.description.length <= 1600)
   for (const phrase of [
     '健康（80–100）', '留意（60–79）', '警戒（26–59）', '新会话（≤25）', '未评级',
-    '轮段占用', '峰值溢出', '0/15/30/63/120/140', '0/8/16/25',
-    '对话消息数及占窗口百分比', '100×exp(−(风险/60)^(5/3))', '全程一条指数曲线，没有硬下限',
-    '1–2 轮不重', '2 轮+高占比警戒', '3 轮低占比警戒', '4 轮必须交接且低于 5', '失败压缩不计入', '含继承',
-    '轮段占用按会话保存在本地', '交接', '不会自动发送', '默认关闭', '插件设置', '不调用模型', '不联网',
+    '整段压缩', '工具输出删除量', '线性计分', '占用与峰值只显示', '0/15/30/63/120/140',
+    '对话消息数及占窗口百分比', '100×exp(−(风险/60)^(5/3))', '没有硬下限',
+    '失败压缩不计入', '含继承', '交接', '不会自动发送', '默认关闭', '插件设置', '不调用模型', '不联网',
   ]) assert.ok(zh.meta.description.includes(phrase), `zh meta should mention ${phrase}`)
   for (const phrase of [
     'Healthy (80–100)', 'Watch (60–79)', 'Alert (26–59)', 'New session (≤25)', 'Not rated',
-    'segment occupancy', 'peak overflow', '0/15/30/63/120/140', '0/8/16/25',
-    'conversation messages and their share of the window', 'one global exponential curve with no hard floor',
-    'Rounds 1–2 stay light', '2 rounds + high fill becomes Alert', '4 rounds always means New session below 5',
-    'Failed compactions never count',
-    'including inherited content', 'segment occupancy is kept locally', 'handoff', 'never sends automatically',
-    'off by default', "plugin's settings", 'calls no model', 'no network request',
+    'whole-span compactions', 'old tool-output text removed', 'linear in the percentage',
+    'occupancy and peak are display-only', '0/15/30/63/120/140',
+    'conversation messages and their share of the window', 'with no hard floor',
+    'Failed compactions never count', 'including inherited history',
+    'handoff', 'never sends automatically', 'off by default', "plugin's settings", 'Calls no model',
+    'no network request',
   ]) assert.ok(en.meta.description.includes(phrase), `en meta should mention ${phrase}`)
   for (const [locale, desc] of [['zh', zh.meta.description], ['en', en.meta.description]]) {
-    for (const banned of ['41–59', '≤40', '60%', '25%', '15%', '加权', 'weighted:', '95%', '剪枝', 'shadow price', '齿轮', 'gear setting']) {
+    for (const banned of ['41–59', '≤40', '60%', '25%', '15%', '加权', 'weighted:', '95%', '剪枝', 'shadow price', '齿轮', 'gear setting', '峰值溢出', '轮段占用', 'segment occupancy', 'peak overflow', '0/8/16/25']) {
       assert.equal(desc.includes(banned), false, `${locale} meta must not mention old model phrase ${banned}`)
     }
   }
@@ -102,7 +101,7 @@ test('icon, patch, Host entry, and fold contract remain intact', () => {
   assert.ok(index.includes("import Schema from '@deepseek-ai/schemastery'"))
   assert.ok(index.includes('Schema.boolean().default(false).volatile()'), 'showPercent is a volatile Host config field')
   assert.equal(/@deepseek-ai\//.test(fold), false)
-  assert.ok(fold.includes('export const CONTEXT_HEALTH_STATE_VERSION = 1'))
+  assert.ok(fold.includes('export const CONTEXT_HEALTH_STATE_VERSION = 2'))
   assert.ok(fold.includes('summary: false'))
   assert.ok(fold.includes('data.error === undefined'))
 })
@@ -314,21 +313,19 @@ function loadInstrumented({ localStorage } = {}) {
   assert.ok(CLIENT_SOURCE.includes(marker), 'instrumentation anchor must exist')
   const exposure = [
     'CONFIG_NAMESPACE', 'ROW_CONFIG_KEY', 'LEGACY_SHOW_PERCENT_KEY',
-    'PEAK_STORAGE_PREFIX', 'SEGMENT_STORAGE_PREFIX',
+    'PEAK_STORAGE_PREFIX',
     'clearLegacyShowPercent', 'showPercentFromConfig',
     'readStoredPeak', 'writeStoredPeak', 'normalizePeak',
-    'normalizeSegment', 'readStoredSegment', 'writeStoredSegment',
     'deriveModel', 'statusText', 'percentText', 'scoreText', 'scoreTitle',
     'buildPillParts', 'buildPillAria', 'verdictNode', 'ctxNode', 'barNode',
     'usageTextParts', 'figuresTitle', 'messagesText', 'messagesTitle', 'compactTokens',
     'barSegments', 'compositionTitle', 'occupancyTitle',
     'renderHealthBody', 'renderPanel', 'compressionRow', 'ContextHealthSettings', 'SETTINGS_CSS',
-    'normalOccupancyPoints', 'overflowOccupancyPoints', 'compactionPoints', 'prunePoints',
+    'compactionPoints', 'prunePoints',
     'effectiveRiskPoints', 'healthForRawRisk',
     'displayScore', 'formatScoreValue', 'levelForScore',
-    'HEALTH_SCORE_MIN', 'OCCUPANCY_BASELINE', 'OCCUPANCY_CEILING',
-    'OCCUPANCY_NORMAL_MAX', 'OCCUPANCY_OVERFLOW_MAX',
-    'COMPACTION_POINTS_BY_COUNT', 'PRUNE_POINTS_BY_BAND',
+    'HEALTH_SCORE_MIN', 'PEAK_DISPLAY_FLOOR', 'PRUNE_RISK_PER_WINDOW_PERCENT', 'PRUNE_RISK_CAP',
+    'COMPACTION_POINTS_BY_COUNT',
     'RISK_SCALE', 'RISK_SHAPE', 'zh', 'en',
   ]
   const instrumented = CLIENT_SOURCE.replace(marker, `    window.__cthPure = { ${exposure.join(', ')} }\n${marker}`)
@@ -345,7 +342,7 @@ function loadInstrumented({ localStorage } = {}) {
   return window.__cthPure
 }
 
-test('peak/segment storage: persistence, monotonic writes, and blocked storage', () => {
+test('peak storage: display-only persistence, monotonic writes, and blocked storage', () => {
   const storage = fakeStorage()
   const pure = loadInstrumented({ localStorage: storage })
   storage.map.set('dsh-context-health.showPercent', '1')
@@ -374,33 +371,12 @@ test('peak/segment storage: persistence, monotonic writes, and blocked storage',
   assert.equal(pure.normalizePeak(-5), null)
   assert.equal(pure.normalizePeak(140), 100)
   assert.equal(pure.normalizePeak(58.4), 58)
-
-  assert.equal(pure.SEGMENT_STORAGE_PREFIX, 'dsh-context-health.segment.')
-  assert.equal(pure.readStoredSegment('s1'), null)
-  pure.writeStoredSegment('s1', 1, 40)
-  assert.equal(storage.map.get('dsh-context-health.segment.s1'), '1:40')
-  assert.deepEqual({ ...pure.readStoredSegment('s1') }, { rounds: 1, fill: 40 })
-  pure.writeStoredSegment('s1', 1, 20)
-  assert.equal(pure.readStoredSegment('s1').fill, 40, 'segment fill must not decrease within a round')
-  pure.writeStoredSegment('s1', 1, 45)
-  assert.equal(pure.readStoredSegment('s1').fill, 45)
-  pure.writeStoredSegment('s1', 2, 20)
-  assert.deepEqual({ ...pure.readStoredSegment('s1') }, { rounds: 2, fill: 20 }, 'a new round resets the segment')
-  pure.writeStoredSegment('s1', 1, 60)
-  assert.deepEqual({ ...pure.readStoredSegment('s1') }, { rounds: 2, fill: 20 }, 'an older round must not overwrite')
-  pure.writeStoredSegment('s2', 1, 58)
-  assert.equal(pure.readStoredSegment('s2').fill, 58, 'sessions must not share a segment')
-  assert.equal(pure.readStoredSegment(null), null)
-  assert.equal(pure.normalizeSegment({ rounds: -1, fill: 20 }), null)
-  assert.equal(pure.normalizeSegment({ rounds: 1, fill: 140 }).fill, 100)
+  assert.equal(CLIENT_SOURCE.includes('SEGMENT_STORAGE_PREFIX'), false, 'segment high-water storage must be gone')
 
   const blocked = loadInstrumented({ localStorage: blockedStorage() })
   assert.equal(blocked.readStoredPeak('x'), null)
   assert.doesNotThrow(() => blocked.writeStoredPeak('x', 60))
   assert.equal(blocked.readStoredPeak('x'), 60, 'in-memory peak keeps the current page monotonic')
-  assert.equal(blocked.readStoredSegment('x'), null)
-  assert.doesNotThrow(() => blocked.writeStoredSegment('x', 1, 44))
-  assert.deepEqual({ ...blocked.readStoredSegment('x') }, { rounds: 1, fill: 44 }, 'in-memory segment survives blocked storage')
   assert.doesNotThrow(() => blocked.clearLegacyShowPercent())
 })
 
@@ -421,49 +397,40 @@ test('percentage switch reads Host config, not browser storage', () => {
 
 const WINDOW = 1_048_576
 const pressure = (pct) => ({ contextWindow: WINDOW, projectedTokens: Math.round(WINDOW * pct / 100) })
-const counts = (comp = 0, prune = 0, failed = 0) => ({
+const counts = (comp = 0, prune = 0, failed = 0, removed = 0) => ({
   completedCompactions: comp,
   failedCompactions: failed,
   prunedToolResults: prune,
   compactionShadowedTokens: 0,
   prunedTokens: 0,
+  prunedRemovedTokens: removed,
 })
 function model(pure, opts = {}) {
-  const health = 'health' in opts ? opts.health : counts(opts.comp ?? 0, opts.prune ?? 0, opts.failed ?? 0)
+  const health = 'health' in opts
+    ? opts.health
+    : counts(opts.comp ?? 0, opts.prune ?? 0, opts.failed ?? 0, opts.removed ?? 0)
   const p = 'pressure' in opts ? opts.pressure : pressure(opts.p ?? 20)
-  return pure.deriveModel(health, p, opts.breakdown ?? null, opts.storedPeak ?? null, opts.storedSegment ?? null)
+  return pure.deriveModel(health, p, opts.breakdown ?? null, opts.storedPeak ?? null)
 }
 const healthFromRaw = (raw) => raw <= 0 ? 100 : 100 * Math.exp(-Math.pow(raw / 60, 5 / 3))
 const closeTo = (actual, expected, message, eps = 0.005) => {
   assert.ok(Math.abs(actual - expected) <= eps, `${message}: expected ~${expected}, got ${actual}`)
 }
 
-test('occupancy/compaction/pruning point tables and score bands', () => {
+test('compaction/pruning point tables and score bands', () => {
   const pure = loadInstrumented()
-  assert.equal(pure.OCCUPANCY_BASELINE, 20)
-  assert.equal(pure.OCCUPANCY_CEILING, 69.3)
-  assert.equal(pure.OCCUPANCY_NORMAL_MAX, 15)
-  assert.equal(pure.OCCUPANCY_OVERFLOW_MAX, 60)
+  assert.equal(pure.PEAK_DISPLAY_FLOOR, 69)
+  assert.equal(pure.PRUNE_RISK_PER_WINDOW_PERCENT, 0.25)
+  assert.equal(pure.PRUNE_RISK_CAP, 25)
   assert.deepEqual([...pure.COMPACTION_POINTS_BY_COUNT], [0, 15, 30, 63, 120, 140])
-  assert.deepEqual([...pure.PRUNE_POINTS_BY_BAND], [0, 8, 16, 25])
-  assert.equal(pure.normalOccupancyPoints(20), 0)
-  assert.equal(pure.normalOccupancyPoints(58), 12)
-  assert.equal(pure.normalOccupancyPoints(60), 12)
-  assert.equal(pure.normalOccupancyPoints(69), 15)
-  assert.equal(pure.normalOccupancyPoints(70), 15)
-  assert.equal(pure.normalOccupancyPoints(null), null)
-  assert.equal(pure.normalOccupancyPoints(-4), 0)
-  assert.equal(pure.overflowOccupancyPoints(69.3), 0)
-  assert.equal(pure.overflowOccupancyPoints(70), 1)
-  assert.equal(pure.overflowOccupancyPoints(80), 21)
-  assert.equal(pure.overflowOccupancyPoints(95), 50)
-  assert.equal(pure.overflowOccupancyPoints(100), 60)
-  assert.equal(pure.overflowOccupancyPoints(140), 60)
-  assert.equal(pure.overflowOccupancyPoints(58), 0)
-  assert.equal(pure.overflowOccupancyPoints(null), null)
   assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map((n) => pure.compactionPoints(n)), [0, 15, 30, 63, 120, 140, 220])
-  assert.deepEqual([0, 1, 9, 10, 24, 25, 55].map((n) => pure.prunePoints(n)), [0, 8, 8, 16, 16, 25, 25])
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => pure.compactionPoints(n)), [...pure.COMPACTION_POINTS_BY_COUNT])
+  assert.equal(pure.prunePoints(0, WINDOW), 0)
+  closeTo(pure.prunePoints(Math.round(WINDOW / 100), WINDOW), 0.25, '1% of window is linear')
+  closeTo(pure.prunePoints(100_000, WINDOW), (100_000 / WINDOW * 100) * 0.25, '100K removed is linear')
+  closeTo(pure.prunePoints(WINDOW, WINDOW), 25, 'one full window reaches the cap')
+  closeTo(pure.prunePoints(WINDOW * 3, WINDOW), 25, 'cumulative removal stays capped at 25')
+  assert.equal(pure.prunePoints(123, null), null, 'removed tokens without a window are unpriceable')
+  assert.equal(pure.prunePoints(0, null), 0)
   assert.deepEqual([80, 79, 60, 59, 26, 25, 0].map((n) => pure.levelForScore(n)), [0, 1, 1, 2, 2, 3, 3])
   assert.deepEqual({ ...pure.HEALTH_SCORE_MIN }, { healthy: 80, watch: 60, alert: 26 })
   assert.equal(pure.RISK_SCALE, 60)
@@ -487,246 +454,151 @@ test('occupancy/compaction/pruning point tables and score bands', () => {
   assert.equal(pure.displayScore(100), 100)
 })
 
-test('calibration: compaction rounds drive the score; 4 rounds force handoff below 5', () => {
+test('compaction rounds drive the score; pruning is linear and occupancy/peak are not scored', () => {
   const pure = loadInstrumented()
-  const cases = [
-    ['58% fresh', { p: 58 }, 12, 0, 0],
-    ['60% fresh', { p: 60 }, 12, 0, 0],
-    ['69% fresh', { p: 69 }, 15, 0, 0],
-    ['70% fresh (overshoot before compaction)', { p: 70 }, 16, 0, 0],
-    ['80% fresh (compaction off/failed)', { p: 80 }, 36, 0, 1],
-    ['95% fresh (compaction off/failed)', { p: 95 }, 65, 0, 2],
-    ['100% fresh (compaction off/failed)', { p: 100 }, 75, 0, 3],
-    ['65% + 36 prunes', { p: 65, prune: 36 }, 14, 25, 1],
-    ['69% + 38 prunes', { p: 69, prune: 38 }, 15, 25, 1],
-    ['70% + 38 prunes', { p: 70, prune: 38 }, 16, 25, 2],
-    ['52% + 55 prunes', { p: 52, prune: 55 }, 10, 25, 1],
-    ['20% + 25 prunes', { p: 20, prune: 25 }, 0, 25, 1],
-    ['live after compaction: 19% + peak 69 + 1 comp + 38 prunes', { p: 19, comp: 1, prune: 38, storedPeak: 69 }, 0, 25, 1],
-    ['1 comp alone (peak 69)', { p: 19, comp: 1 }, 0, 0, 0],
-    ['1 comp + 9 prunes', { p: 19, comp: 1, prune: 9 }, 0, 8, 0],
-    ['1 comp + 10 prunes', { p: 19, comp: 1, prune: 10 }, 0, 16, 1],
-    ['1 comp + 25 prunes', { p: 19, comp: 1, prune: 25 }, 0, 25, 1],
-    ['2 comps alone', { p: 19, comp: 2 }, 0, 0, 1],
-    ['2 comps + 38 prunes', { p: 19, comp: 2, prune: 38 }, 0, 25, 2],
-    ['20% + 5 comps + 25 prunes', { p: 20, comp: 5, prune: 25 }, 0, 25, 3],
-    ['26% + 1 comp + 34 prunes', { p: 26, comp: 1, prune: 34 }, 2, 25, 2],
-    ['40% + 1 comp', { p: 40, comp: 1 }, 6, 0, 0],
-    ['40% + 2 comps', { p: 40, comp: 2 }, 6, 0, 1],
-    ['2 comps + high current 62%', { p: 62, comp: 2 }, 13, 0, 2],
-    ['3 comps low current', { p: 19, comp: 3 }, 0, 0, 2],
-    ['3 comps + high current 60%', { p: 60, comp: 3 }, 12, 0, 3],
-    ['4 comps low current', { p: 19, comp: 4 }, 0, 0, 3],
-    ['4 comps + high current 69%', { p: 69, comp: 4 }, 15, 0, 3],
+  const rounds = [
+    ['1 round', 1, 0],
+    ['2 rounds', 2, 1],
+    ['3 rounds', 3, 2],
+    ['4 rounds', 4, 3],
+    ['5 rounds', 5, 3],
   ]
-  for (const [name, opts, occ, prune, level] of cases) {
-    const m = model(pure, opts)
-    assert.equal(m.occupancyPoints, occ, `${name}: occupancy points`)
-    assert.equal(m.prunePoints, prune, `${name}: prune points`)
-    const comp = pure.compactionPoints(opts.comp ?? 0)
-    assert.equal(m.compactionPoints, comp, `${name}: compaction points`)
-    const raw = occ + comp + prune
-    assert.equal(m.rawRiskPoints, raw, `${name}: raw risk`)
-    closeTo(m.score, healthFromRaw(raw), `${name}: health`)
+  for (const [name, comp, level] of rounds) {
+    const m = model(pure, { p: 30, comp })
+    assert.equal(m.compactionPoints, pure.compactionPoints(comp), `${name}: compaction points`)
+    assert.equal(m.prunePoints, 0, `${name}: no pruning`)
+    assert.equal(m.rawRiskPoints, pure.compactionPoints(comp), `${name}: raw risk`)
+    closeTo(m.score, healthFromRaw(pure.compactionPoints(comp)), `${name}: health`)
     assert.equal(m.level, level, `${name}: level`)
-    closeTo(m.score, 100 - m.riskPoints, `${name}: health = 100 − effective deduction`)
-    assert.ok(m.score > 0, `${name}: health never hard-clamps to 0`)
   }
-  // A compaction cycle must never improve health: when a round resets q, the
-  // next round's compaction increment is at least the maximum q contribution.
-  for (let prune = 0; prune <= 100; prune += 5) {
-    for (let peak = 20; peak <= 69; peak += 1) {
-      const one = model(pure, { p: 19, comp: 1, prune, storedPeak: peak })
-      assert.ok(one.level <= 1, `1 comp + ${prune} prunes + peak ${peak} must stay ≤ 留意`)
-      const twoLow = model(pure, { p: 19, comp: 2, prune, storedPeak: peak })
-      assert.ok(twoLow.level <= 2, `2 comps low + ${prune} prunes + peak ${peak} must stay ≤ 警戒`)
-      const twoHigh = model(pure, { p: 62, comp: 2, prune, storedPeak: peak })
-      assert.equal(twoHigh.level, 2, `2 comps high + ${prune} prunes + peak ${peak} must be 警戒`)
-      const threeLow = model(pure, { p: 19, comp: 3, prune, storedPeak: peak })
-      assert.equal(threeLow.level, prune < 10 ? 2 : 3, `3 comps low + ${prune} prunes + peak ${peak}`)
-      const threeHigh = model(pure, { p: 60, comp: 3, prune, storedPeak: peak })
-      assert.equal(threeHigh.level, 3, `3 comps high + ${prune} prunes + peak ${peak} must be 新会话`)
-      const four = model(pure, { p: 19, comp: 4, prune, storedPeak: peak })
-      assert.equal(four.level, 3, `4 comps + ${prune} prunes + peak ${peak} must be 新会话`)
-      assert.ok(four.score < 5, `4 comps + ${prune} prunes + peak ${peak} must score below 5`)
-    }
+
+  // Occupancy and peak are display-only.
+  const base = model(pure, { p: 20, comp: 1 })
+  for (const p of [20, 58, 69, 80, 95, 100]) {
+    const m = model(pure, { p, comp: 1, storedPeak: 100 })
+    assert.equal(m.rawRiskPoints, base.rawRiskPoints, `p=${p}: risk unaffected`)
+    assert.equal(m.score, base.score, `p=${p}: score unaffected`)
   }
-  // Above the normal auto-compaction ceiling, one/two compactions can still
-  // become alert; only an extreme failed-compaction peak (with damage) reaches
-  // new-session level before round 3.
-  const oneHigh = model(pure, { p: 19, comp: 1, prune: 25, storedPeak: 71 })
-  closeTo(oneHigh.score, healthFromRaw(43), 'peak 71 + 1 comp + 25 prunes')
-  assert.equal(oneHigh.level, 2)
-  const oneHigher = model(pure, { p: 19, comp: 1, prune: 10, storedPeak: 80 })
-  closeTo(oneHigher.score, healthFromRaw(52), 'peak 80 + 1 comp + 10 prunes')
-  assert.equal(oneHigher.level, 2)
-  const onePeak70 = model(pure, { p: 19, comp: 1, prune: 25, storedPeak: 70 })
-  closeTo(onePeak70.score, healthFromRaw(41), 'peak 70 + 1 comp + 25 prunes')
-  assert.equal(onePeak70.level, 2)
-  const onePeak69 = model(pure, { p: 19, comp: 1, prune: 25, storedPeak: 69 })
-  closeTo(onePeak69.score, healthFromRaw(40), 'peak 69 + 1 comp + 25 prunes')
-  assert.equal(onePeak69.level, 1)
-  const oneExtreme = model(pure, { p: 19, comp: 1, prune: 25, storedPeak: 100 })
-  closeTo(oneExtreme.score, healthFromRaw(100), 'extreme peak 100 + 1 comp + 25 prunes')
-  assert.equal(oneExtreme.level, 3)
+
+  // Linear pruning: 1% of the window is 0.25 risk points up to the 25 cap.
+  const onePct = model(pure, { removed: Math.round(WINDOW / 100) })
+  closeTo(onePct.prunePoints, 0.25, '1% window risk')
+  closeTo(onePct.rawRiskPoints, 0.25, '1% window raw risk')
+  closeTo(onePct.score, healthFromRaw(0.25), '1% window health')
+  const halfWindow = model(pure, { comp: 1, removed: Math.round(WINDOW / 2) })
+  closeTo(halfWindow.prunePoints, 12.5, 'half window pruning risk')
+  closeTo(halfWindow.rawRiskPoints, 27.5, '1 round + half window removed')
+  closeTo(halfWindow.score, healthFromRaw(27.5), '1 round + half window health')
+  assert.equal(halfWindow.level, 1)
+
+  // The number of processed results is not scored when removed tokens are zero.
+  const manyCounts = model(pure, { prune: 100, removed: 0 })
+  assert.equal(manyCounts.rawRiskPoints, 0)
+  assert.equal(manyCounts.score, 100)
+
+  // The real prune batch from the investigated session: 116,730 net removed.
+  const realBatch = model(pure, { comp: 1, prune: 33, removed: 116_730 })
+  const realRisk = 15 + (116_730 / WINDOW * 100) * 0.25
+  closeTo(realBatch.rawRiskPoints, realRisk, 'real batch raw risk')
+  closeTo(realBatch.score, healthFromRaw(realRisk), 'real batch health')
+  assert.equal(realBatch.level, 0)
+
+  // Four rounds always land below 5, with or without removed tokens.
+  for (const removed of [0, Math.round(WINDOW / 10), WINDOW]) {
+    const m = model(pure, { comp: 4, removed })
+    assert.equal(m.level, 3)
+    assert.ok(m.score < 5)
+  }
+
   // Failed compactions are display-only.
-  const failed = model(pure, { p: 58, failed: 4 })
-  closeTo(failed.score, healthFromRaw(12), 'failed compactions do not count')
+  const failed = model(pure, { failed: 4, removed: 0 })
+  assert.equal(failed.rawRiskPoints, 0)
+  assert.equal(failed.score, 100)
   assert.equal(failed.level, 0)
-  // The visible integer is also the rating unit: 25.8 shows 26 and stays 警戒,
-  // rather than pairing "新会话" with a displayed 26.
-  const roundedBoundary = model(pure, { p: 67, comp: 2, prune: 25, storedPeak: 71 })
-  assert.equal(roundedBoundary.rawRiskPoints, 72)
+  assert.equal(failed.health.failedCompactions, 4)
+
+  // The visible integer is also the rating unit: 25.8 shows 26 and stays Alert.
+  const roundedBoundary = model(pure, { comp: 3, removed: Math.round(WINDOW * 0.36) })
+  closeTo(roundedBoundary.rawRiskPoints, 72, 'rounded threshold source risk')
   closeTo(roundedBoundary.score, healthFromRaw(72), 'rounded threshold source score')
   assert.equal(pure.formatScoreValue(roundedBoundary.score), '26')
   assert.equal(roundedBoundary.level, 2)
-  assert.equal(failed.health.failedCompactions, 4)
 })
 
-test('monotonicity: risk only grows, health only falls, level never improves', () => {
+test('monotonicity: cumulative counts and removed tokens only grow; occupancy changes never move the score', () => {
   const pure = loadInstrumented()
-  let storedPeak = null
   let last = null
   const steps = [
-    ['58% fresh', { p: 58 }],
-    ['65% + 36 prunes', { p: 65, prune: 36 }],
-    ['auto-compaction: 19% + 1 comp + 38 prunes, stored peak 65', { p: 19, comp: 1, prune: 38 }],
-    ['context refills to 41% + 1 comp + 38 prunes', { p: 41, comp: 1, prune: 38 }],
-    ['context refills to 69% + 1 comp + 38 prunes', { p: 69, comp: 1, prune: 38 }],
-    ['second compaction: 19% + 2 comps + 38 prunes', { p: 19, comp: 2, prune: 38 }],
-    ['context refills to 69% + 2 comps + 38 prunes', { p: 69, comp: 2, prune: 38 }],
-    ['third compaction: 19% + 3 comps + 38 prunes', { p: 19, comp: 3, prune: 38 }],
-    ['context refills to 69% + 3 comps + 38 prunes', { p: 69, comp: 3, prune: 38 }],
-    ['fourth compaction: 19% + 4 comps + 38 prunes', { p: 19, comp: 4, prune: 38 }],
+    ['fresh', { comp: 0, removed: 0, p: 20 }],
+    ['prune 1%', { comp: 0, removed: Math.round(WINDOW / 100), p: 20 }],
+    ['prune 50%', { comp: 0, removed: Math.round(WINDOW / 2), p: 20 }],
+    ['first compaction', { comp: 1, removed: Math.round(WINDOW / 2), p: 19 }],
+    ['prune one more window', { comp: 1, removed: WINDOW * 2, p: 19 }],
+    ['second compaction', { comp: 2, removed: WINDOW * 2, p: 19 }],
+    ['third compaction', { comp: 3, removed: WINDOW * 2, p: 19 }],
+    ['fourth compaction', { comp: 4, removed: WINDOW * 2, p: 19 }],
   ]
   for (const [name, opts] of steps) {
-    const m = pure.deriveModel(counts(opts.comp ?? 0, opts.prune ?? 0), pressure(opts.p), null, storedPeak)
-    storedPeak = m.peakPercent === null ? storedPeak : Math.max(storedPeak ?? 0, m.peakPercent)
+    const m = model(pure, opts)
     if (last !== null) {
-      assert.ok(m.riskPoints >= last.riskPoints, `${name}: risk must not fall (${last.riskPoints} → ${m.riskPoints})`)
-      assert.ok(m.score <= last.score, `${name}: health must not rise (${last.score} → ${m.score})`)
-      assert.ok(m.level >= last.level, `${name}: level must not improve (${last.level} → ${m.level})`)
+      assert.ok(m.rawRiskPoints >= last.rawRiskPoints, `${name}: risk must not fall`)
+      assert.ok(m.score <= last.score, `${name}: health must not rise`)
+      assert.ok(m.level >= last.level, `${name}: level must not improve`)
     }
     last = m
   }
   assert.equal(last.level, 3)
-  assert.ok(last.score > 0, 'health stays above 0 even after four compactions')
+  assert.ok(last.score > 0, 'health stays above 0 even after heavy cumulative loss')
   assert.ok(last.score < 5, 'fourth compaction goes below 5')
-  closeTo(last.score, healthFromRaw(145), 'fourth compaction raw risk')
 
-  // The per-segment high-water survives an occupancy drop without a new compaction.
-  const before = pure.deriveModel(counts(0, 36), pressure(65), null, 65)
-  const after = pure.deriveModel(counts(0, 36), pressure(40), null, 65, { rounds: 0, fill: 65 })
-  assert.ok(after.riskPoints >= before.riskPoints)
-  assert.equal(after.riskPoints, before.riskPoints)
-  assert.equal(after.score, before.score)
-
-  // Even with the global peak lost, the stored segment high-water protects a drop.
-  const noStorageBefore = pure.deriveModel(counts(1, 38), pressure(69), null, null, { rounds: 1, fill: 69 })
-  const noStorageAfter = pure.deriveModel(counts(1, 38), pressure(19), null, null, { rounds: 1, fill: 69 })
-  assert.equal(noStorageAfter.riskPoints, noStorageBefore.riskPoints)
-  assert.equal(noStorageAfter.level, 2)
+  // Same health inputs, very different occupancy/peak: identical score.
+  const low = model(pure, { p: 19, comp: 1, removed: 100_000 })
+  const high = model(pure, { p: 69, comp: 1, removed: 100_000, storedPeak: 100 })
+  assert.equal(low.rawRiskPoints, high.rawRiskPoints)
+  assert.equal(low.score, high.score)
 })
 
-test('segment high-water q: carries within a round, resets on a new round, and peak overflow is separate', () => {
+test('unrated rules: occupancy alone never rates; removed tokens without a window stay unrated', () => {
   const pure = loadInstrumented()
-  const qSame = model(pure, { p: 19, comp: 2, storedSegment: { rounds: 2, fill: 69 } })
-  assert.equal(qSame.segmentPeakPercent, 69)
-  assert.equal(qSame.occupancyPoints, 15)
-  closeTo(qSame.score, healthFromRaw(45), 'same-round q + 2 compactions')
-  const qOld = model(pure, { p: 19, comp: 2, storedSegment: { rounds: 1, fill: 69 } })
-  assert.equal(qOld.segmentPeakPercent, 19)
-  assert.equal(qOld.occupancyPoints, 0)
-  closeTo(qOld.score, healthFromRaw(30), 'previous-round q must be ignored')
-  const qPlusOverflow = model(pure, {
-    p: 19, comp: 1, storedPeak: 100,
-    storedSegment: { rounds: 1, fill: 19 },
-  })
-  assert.equal(qPlusOverflow.normalOccupancyPoints, 0)
-  assert.equal(qPlusOverflow.overflowOccupancyPoints, 60)
-  assert.equal(qPlusOverflow.occupancyPoints, 60)
-  closeTo(qPlusOverflow.score, healthFromRaw(75), 'peak overflow + compaction')
-})
-
-test('partial data: lower-bound rating, unrated rules, window unknown, and failed counts', () => {
-  const pure = loadInstrumented()
-  // Health counts missing at 80%: known occupancy + overflow 36 → health ≤65 → 留意.
-  const partial = model(pure, { p: 80, health: null })
-  closeTo(partial.score, healthFromRaw(36), 'partial at 80%')
-  assert.equal(partial.scorePartial, true)
-  assert.equal(partial.level, 1)
-  assert.equal(partial.statusKnown, true)
-  // At 58% the known occupancy alone gives 12 → health 93 → unrated.
+  const noHealth = model(pure, { p: 80, health: null })
+  assert.equal(noHealth.score, null)
+  assert.equal(noHealth.statusKnown, false)
+  assert.equal(noHealth.scorePartial, false)
   const unratedAt58 = model(pure, { p: 58, health: null })
   assert.equal(unratedAt58.score, null)
   assert.equal(unratedAt58.statusKnown, false)
-  // At 56% likewise unrated.
-  const unratedAt80 = model(pure, { p: 56, health: null })
-  assert.equal(unratedAt80.score, null)
-  assert.equal(unratedAt80.statusKnown, false)
-  assert.equal(unratedAt80.percent, 56)
-  // At 20% no known risk → unrated.
-  const unrated20 = model(pure, { p: 20, health: null })
-  assert.equal(unrated20.score, null)
-  assert.equal(unrated20.statusKnown, false)
-  // Window unknown + 1 completed compaction: segment occupancy is unknown, so the
-  // known lower bound (15 compaction points) is not enough to rate.
-  const noWindow1 = model(pure, { p: 19, comp: 1, health: counts(1, 0), pressure: { projectedTokens: 500_000 } })
+  const unratedAt20 = model(pure, { p: 20, health: null })
+  assert.equal(unratedAt20.score, null)
+  assert.equal(unratedAt20.statusKnown, false)
+
+  // Window unknown + compactions only: the score is known from the health counts.
+  const noWindow1 = model(pure, { comp: 1, health: counts(1, 0), pressure: { projectedTokens: 500_000 } })
   assert.equal(noWindow1.percent, null)
-  assert.equal(noWindow1.peakPercent, 69)
-  assert.equal(noWindow1.score, null)
-  assert.equal(noWindow1.statusKnown, false)
-  assert.equal(noWindow1.scorePartial, false)
-  // Window unknown + 2 compactions: an upper bound (73) with no segment occupancy.
-  const noWindow2 = model(pure, { p: 19, comp: 2, health: counts(2, 0), pressure: { projectedTokens: 500_000 } })
-  closeTo(noWindow2.score, healthFromRaw(30), 'window unknown + 2 compactions')
-  assert.equal(noWindow2.level, 1)
-  assert.equal(noWindow2.scorePartial, true)
-  assert.equal(noWindow2.segmentPeakPercent, null)
-  // Window unknown + zero counts → no known risk → unrated.
-  const noWindow0 = model(pure, { p: 19, comp: 0, health: counts(0, 0), pressure: { projectedTokens: 500_000 } })
-  assert.equal(noWindow0.peakPercent, null)
-  assert.equal(noWindow0.score, null)
-  assert.equal(noWindow0.statusKnown, false)
-  // Window unknown + health missing → unrated.
-  const noWindowMissing = model(pure, { p: 19, health: null, pressure: { projectedTokens: 500_000 } })
-  assert.equal(noWindowMissing.score, null)
-  // Reload gap: a stored high-water proves prior history, so occupancy alone must
-  // not rate 留意 while the health counts are still loading.
+  closeTo(noWindow1.score, healthFromRaw(15), 'window unknown + 1 compaction')
+  assert.equal(noWindow1.level, 0)
+  assert.equal(noWindow1.statusKnown, true)
+  const noWindowZero = model(pure, { health: counts(0, 0), pressure: { projectedTokens: 500_000 } })
+  assert.equal(noWindowZero.score, 100)
+
+  // Window unknown + removed tokens: cannot price the linear term, stay unrated.
+  const noWindowRemoved = model(pure, { health: counts(0, 0, 0, 100_000), pressure: { projectedTokens: 500_000 } })
+  assert.equal(noWindowRemoved.score, null)
+  assert.equal(noWindowRemoved.statusKnown, false)
+
+  // Reload gap: a stored peak proves display history but never rates by itself.
   const reloadGap = model(pure, { p: 19, health: null, storedPeak: 69 })
   assert.equal(reloadGap.peakPercent, 69)
-  assert.equal(reloadGap.scoreCandidate, undefined)
   assert.equal(reloadGap.score, null)
   assert.equal(reloadGap.statusKnown, false)
   assert.equal(reloadGap.scorePartial, false)
-  // Partial counts + window unknown: 1 comp alone still cannot be rated.
-  const noWindowComp = model(pure, { p: 19, comp: 1, health: counts(1, 0), pressure: { projectedTokens: 500_000 } })
-  assert.equal(noWindowComp.score, null)
-  // Occupancy fallback from breakdown: 40% used, message share 38%; messages still readable.
+
+  // Composition fallback remains display data and does not affect the score.
   const bdModel = pure.deriveModel(counts(0, 0), { contextWindow: WINDOW }, { systemTokens: 10_000, toolsTokens: 10_000, messageTokens: 399_430 }, null)
   assert.equal(bdModel.percent, 40)
-  closeTo(bdModel.score, healthFromRaw(6), 'breakdown fallback at 40%')
+  assert.equal(bdModel.score, 100)
   assert.equal(bdModel.messages, 399_430)
   assert.equal(bdModel.messagesPercent, 38)
   assert.equal(bdModel.source, 'breakdown')
-})
-
-test('stored high-water prevents rollback when the current context is low', () => {
-  const pure = loadInstrumented()
-  const lowNoPeak = model(pure, { p: 23, prune: 38 })
-  const highPeak = model(pure, {
-    p: 23, prune: 38, storedPeak: 69,
-    storedSegment: { rounds: 0, fill: 69 },
-  })
-  assert.equal(lowNoPeak.peakPercent, 23)
-  closeTo(lowNoPeak.score, healthFromRaw(26), 'low current and stored segment absent')
-  assert.equal(highPeak.peakPercent, 69)
-  closeTo(highPeak.score, healthFromRaw(40), 'stored segment high-water + pruning')
-  assert.equal(highPeak.level, 1)
-  assert.ok(highPeak.riskPoints > lowNoPeak.riskPoints)
-  // A global peak alone does not become segment occupancy; it only feeds overflow above 69.3%.
-  const peakOnly = model(pure, { p: 23, prune: 38, storedPeak: 69 })
-  assert.equal(peakOnly.score, lowNoPeak.score)
 })
 
 // ---------------------------------------------------------------------------
@@ -736,12 +608,13 @@ test('stored high-water prevents rollback when the current context is low', () =
 test('score text/titles: global exponential formula, no hard floor, and copy removal', () => {
   const pure = loadInstrumented()
   const tZh = makeT(pure.zh)
-  const live = model(pure, { p: 19, comp: 1, prune: 38, storedPeak: 69 })
-  assert.equal(pure.scoreText(live), '60')
+  const live = model(pure, { p: 19, comp: 1, prune: 38, removed: 100_000, storedPeak: 69 })
+  assert.equal(pure.scoreText(live), pure.formatScoreValue(live.score))
   const title = pure.scoreTitle(live, tZh)
-  for (const phrase of ['健康分 60/100', '占用峰值 69%', '整段压缩 1 轮', '删减 38 条']) {
+  for (const phrase of [`健康分 ${pure.formatScoreValue(live.score)}/100`, '整段压缩 1 轮', '删减 38 条']) {
     assert.ok(title.includes(phrase), `title should include ${phrase}`)
   }
+  assert.equal(title.includes('占用峰值'), false, 'peak is no longer part of the score title')
   assert.equal(title.includes('本次会话只降不升'), false)
   assert.equal(title.includes('累计扣分'), false)
   const deep = model(pure, { p: 19, comp: 4 })
@@ -757,13 +630,13 @@ test('score text/titles: global exponential formula, no hard floor, and copy rem
   assert.equal(deepTitle.includes('封顶'), false)
   assert.equal(deepTitle.includes('累计扣分'), false)
   // A score below 100 never rounds up into a perfect 100 (the 99.7 → 99 rule).
-  const almostPerfect = model(pure, { p: 30 })
+  const almostPerfect = model(pure, { p: 30, removed: 100 })
   assert.ok(almostPerfect.score > 99 && almostPerfect.score < 100)
   assert.equal(pure.scoreText(almostPerfect), '99')
   assert.equal(almostPerfect.level, 0)
   const partial = model(pure, { p: 80, health: null })
-  assert.equal(pure.scoreText(partial), '≤65')
-  assert.ok(pure.scoreTitle(partial, tZh).includes('健康分不超过 65/100'))
+  assert.equal(pure.scoreText(partial), '—')
+  assert.equal(pure.scoreTitle(partial, tZh), '暂不评分（数据未齐）')
   const unrated = model(pure, { p: 20, health: null })
   assert.equal(pure.scoreText(unrated), '—')
   assert.equal(pure.scoreTitle(unrated, tZh), '暂不评分（数据未齐）')
@@ -773,23 +646,25 @@ test('pill: status + score by default, optional labelled occupancy, full aria in
   const pure = loadInstrumented()
   const tZh = makeT(pure.zh)
   const live = model(pure, {
-    p: 41, comp: 1, prune: 38, storedPeak: 69,
+    p: 41, comp: 1, prune: 38, removed: 100_000, storedPeak: 69,
     breakdown: { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 },
   })
+  const status = pure.statusText(live, tZh)
+  const score = pure.formatScoreValue(live.score)
   const off = pure.buildPillParts(live, tZh, false)
-  assert.deepEqual([...off.map((p) => p.text)], ['上下文', '警戒', '53 分'])
+  assert.deepEqual([...off.map((p) => p.text)], ['上下文', status, score + ' 分'])
   assert.equal(off[2].noSep, true, 'score attaches to the status word')
   const on = pure.buildPillParts(live, tZh, true)
-  assert.deepEqual([...on.map((p) => p.text)], ['上下文', '警戒', '53 分', '占用 ~41%'])
+  assert.deepEqual([...on.map((p) => p.text)], ['上下文', status, score + ' 分', '占用 ~41%'])
   const aria = pure.buildPillAria(live, tZh, false)
-  for (const phrase of ['状态：警戒', '健康分 53，满分 100', '占用约 41%', '本次占用峰值 69%', '对话消息 ~307K，占窗口 29%', '压缩：整段 1 轮 · 删减 38 条']) {
+  for (const phrase of [`状态：${status}`, `健康分 ${score}，满分 100`, '占用约 41%', '本次占用峰值 69%', '对话消息 ~307K，占窗口 29%', '压缩：整段 1 轮 · 删减 38 条']) {
     assert.ok(aria.includes(phrase), `pill aria should include ${phrase}`)
   }
   assert.equal(aria.includes('本次会话只降不升'), false, 'removed monotonic copy must stay out of aria')
   const partial = model(pure, { p: 80, health: null })
   const partialAria = pure.buildPillAria(partial, tZh, false)
-  assert.ok(partialAria.includes('健康分不超过 65'))
-  assert.equal(pure.buildPillParts(partial, tZh, false)[2].text, '≤65 分')
+  assert.ok(partialAria.includes('健康分暂时无法计算'))
+  assert.deepEqual([...pure.buildPillParts(partial, tZh, false).map((p) => p.text)], ['上下文', '未评级'])
   const unrated = model(pure, { p: 20, health: null })
   assert.deepEqual([...pure.buildPillParts(unrated, tZh, false).map((p) => p.text)], ['上下文', '未评级'])
   assert.ok(pure.buildPillAria(unrated, tZh, false).includes('健康分暂时无法计算'))
@@ -850,7 +725,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   const pure = loadInstrumented()
   const tZh = makeT(pure.zh)
   const live = model(pure, {
-    p: 41, comp: 1, prune: 38, storedPeak: 69,
+    p: 41, comp: 1, prune: 38, removed: 100_000, storedPeak: 69,
     breakdown: { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 },
   })
   const rows = pure.renderHealthBody(live, tZh, renderSeat())
@@ -861,7 +736,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   assert.ok(hasClass(rows[3], 'cth-handoff-row'))
   assert.equal(rows.some((n) => classOf(n).includes('meta') || classOf(n).includes('hero')), false)
   const verdictText = textOf(rows[0])
-  for (const phrase of ['健康分', '53', '/100', '警戒']) {
+  for (const phrase of ['健康分', pure.formatScoreValue(live.score), '/100', pure.statusText(live, tZh)]) {
     assert.ok(verdictText.includes(phrase), `verdict should include ${phrase}`)
   }
   assert.equal(verdictText.includes('本次会话只降不升'), false)
@@ -877,7 +752,7 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   assert.ok(bar.props['aria-label'].includes('已用约 41%'))
   assert.ok(bar.props['aria-label'].includes('其他约'))
   const pctNode = findAll(rows[1], (n) => hasClass(n, 'cth-ctx-percent'))[0]
-  assert.equal(pctNode.props.title, '已用 41%（当前）· 会话峰值 69%（健康分按峰值计；20%–69.3% 为自动压缩线）')
+  assert.equal(pctNode.props.title, '已用 41%（当前）· 会话峰值 69%（仅显示，不计入健康分）')
   const msgNode = findAll(rows[1], (n) => hasClass(n, 'cth-msg'))[0]
   assert.ok(msgNode.props.title.includes('占窗口 29%'), 'message hover title must include its window share')
   assert.equal(bar.props.children.length, 4, 'messages, system, tools and the residual other segment')
@@ -890,11 +765,12 @@ test('panel body: verdict first, no deduction driver or monotonic copy, quiet ev
   const pruneVerdict = textOf(pure.verdictNode(onlyPrune, tZh, renderSeat()))
   assert.equal(pruneVerdict.includes('累计扣'), false)
   assert.equal(pruneVerdict.includes('占用峰值'), false)
-  // Partial shows ≤.
+  // Missing health counts show unrated, never a guessed upper bound.
   const partial = model(pure, { p: 80, health: null })
   const partialVerdict = textOf(pure.verdictNode(partial, tZh, renderSeat()))
-  assert.ok(partialVerdict.includes('≤'))
-  assert.ok(partialVerdict.includes('65'))
+  assert.ok(partialVerdict.includes('—'))
+  assert.ok(partialVerdict.includes('未评级'))
+  assert.equal(partialVerdict.includes('≤'), false)
   // Unrated/loading show — and no driver.
   const unrated = model(pure, { p: 20, health: null })
   const unratedVerdict = pure.verdictNode(unrated, tZh, renderSeat())
@@ -971,20 +847,17 @@ test('README stays a focused user guide and documents the monotonic model and li
   const readme = read('README.md')
   assert.ok(readme.length <= 12_500, 'README should stay focused (<= 12.5 KB)')
   for (const phrase of [
-    '只降不升', '状态只会变差', '累计扣分', '轮段占用', '峰值溢出', '全局峰值',
+    '只降不升', '状态只会变差', '实际删除量', '线性', '0.20', '0.25', '72.9%',
+    'CompactionBench', 'Beyond Token Savings', '只用于展示', '不进入健康分',
     '健康', '80–100', '留意', '60–79', '警戒', '26–59', '新会话', '0–25', '未评级',
-    '| 风险 | 0 | 15 | 30 | 63 | 120 | 140 |', '| 风险 | 0 | 8 | 16 | 25 |',
-    '20%', '69.3%', 'scale = 60', 'shape = 5/3', '100 × exp(−(风险 / 60) ^ (5/3))',
-    '每多 1 轮 +20', 'dsh-context-health.segment',
-    'dsh-context-health.peak', 'localStorage', '插件设置', '1 轮', '2 轮',
-    '2 轮 + 高占比', '3 轮低占比', '3 轮 + 高占用', '4 轮必须交接',
-    '低于 5', '删减 38 条', '对话消息 32%',
-    '0→4 轮', '13.9%–85%', '49.4%', '84.4%', '占满内容宽度', '其他',
-    '失败压缩', '继承', '交接', '不会自动发送', '整数百分比', '69.3% 只适用于当前 1M / 256K',
-    '摘要末尾还会单独要求新会话只记录', '只记录、不要做任何改动',
+    '| 风险 | 0 | 15 | 30 | 63 | 120 | 140 |',
+    '69.3%', 'scale = 60', 'shape = 5/3', '100 × exp(−(风险 / 60)^(5/3))',
+    '每多 1 轮再 +20', '会话峰值', '插件设置', '1 轮', '2 轮',
+    '4 轮及以上压缩必须交接', '低于 5', '删减 38 条', '对话消息 29%',
+    '失败压缩', '继承', '交接', '不会自动发送',
+    '末尾单独要求新会话只记录', '只记录、不要做任何改动',
   ]) assert.ok(readme.includes(phrase), `README should include ${phrase}`)
-  for (const banned of ['95%', '41–59', '加权健康分', '权重 60', '- 加权', '100% 占用无历史时正好 40', '已封顶', '下限 0', '健康分仍为 0', '原始扣分 ≤ 75', '1 轮=警戒、2 轮=新会话', '齿轮']) {
+  for (const banned of ['95%', '41–59', '加权健康分', '权重 60', '- 加权', '100% 占用无历史时正好 40', '已封顶', '下限 0', '健康分仍为 0', '原始扣分 ≤ 75', '1 轮=警戒、2 轮=新会话', '齿轮', '轮段占用', '峰值溢出', '0/8/16/25', 'dsh-context-health.segment']) {
     assert.equal(readme.includes(banned), false, `README must not retain old model phrase ${banned}`)
   }
-  assert.match(readme, /1M \/ 256K|1M／256K|1M\/256K/)
 })

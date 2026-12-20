@@ -19,12 +19,20 @@ const ZERO = {
   prunedToolResults: 0,
   compactionShadowedTokens: 0,
   prunedTokens: 0,
+  prunedRemovedTokens: 0,
+  pendingPruneSeq: 0,
+  pendingPruneTokens: 0,
 }
 
 /** Minimal session-event shape the fold reads: type + data (seq/time are opaque). */
 function evt(type, data) {
   return { type, seq: 1, time: 1, data }
 }
+
+const toolMessage = (text) => ({
+  role: 'tool',
+  content: [{ type: 'text', text }],
+})
 
 const compactionEndOk = (id = 'c1') => evt('compaction/end', { compactionId: id, turn: 1 })
 const compactionEndFailed = (id = 'c1', error = 'provider failed') => evt('compaction/end', { compactionId: id, turn: 1, error })
@@ -46,9 +54,9 @@ function fold(events, initial = contextHealthProjection.init({}, 0)) {
 
 test('projection definition: key, version, schemas, wire and init', () => {
   assert.equal(CONTEXT_HEALTH_KEY, 'contextHealth')
-  assert.equal(CONTEXT_HEALTH_STATE_VERSION, 1)
+  assert.equal(CONTEXT_HEALTH_STATE_VERSION, 2)
   assert.equal(contextHealthProjection.key, 'contextHealth')
-  assert.equal(contextHealthProjection.stateVersion, 1)
+  assert.equal(contextHealthProjection.stateVersion, 2)
   // The runtime only calls `.parse`; the minimal schema objects are enough.
   assert.equal(typeof contextHealthStateSchema.parse, 'function')
   assert.equal(typeof contextHealthViewSchema.parse, 'function')
@@ -115,7 +123,7 @@ test('compaction/prune counts each shadowed tool result and accumulates pruned t
   let state = applyContextHealthEvent(before, compactionPrune([11, 12, 13], 80))
   assert.deepEqual(state, { ...ZERO, prunedToolResults: 3, prunedTokens: 80 })
   state = applyContextHealthEvent(state, compactionPrune([20], 20))
-  assert.deepEqual(state, { ...ZERO, prunedToolResults: 4, prunedTokens: 100 })
+  assert.deepEqual(state, { ...ZERO, prunedToolResults: 4, prunedTokens: 100, pendingPruneSeq: 20, pendingPruneTokens: 20 })
   // Counting is by list length: duplicate seqs each count as one pruned result.
   state = applyContextHealthEvent(state, compactionPrune([30, 30], 10))
   assert.deepEqual(state, { ...ZERO, prunedToolResults: 6, prunedTokens: 110 })
@@ -132,6 +140,61 @@ test('compaction/prune counts each shadowed tool result and accumulates pruned t
   assert.equal(applyContextHealthEvent(before, compactionPrune([], 0)), before)
   assert.equal(applyContextHealthEvent(before, compactionPrune([], -1)), before)
   assert.equal(applyContextHealthEvent(before, evt('compaction/prune', { shadowedSeqs: [], shadowedTokenCount: '7' })), before)
+})
+
+test('a paired prune replacement records the tokens actually removed', () => {
+  const before = createContextHealthState()
+  const pruned = applyContextHealthEvent(before, evt('compaction/prune', {
+    shadowedSeqs: [30],
+    shadowedTokenCount: 80,
+  }))
+  assert.equal(pruned.pendingPruneSeq, 30)
+  assert.equal(pruned.pendingPruneTokens, 80)
+  assert.equal(pruned.prunedRemovedTokens, 0)
+
+  // 40 text characters = 10 + 4 block + 4 role = 18 heuristic tokens.
+  const replacement = {
+    type: 'tool/result',
+    seq: 99,
+    time: 1,
+    data: { turn: 1, step: 1, message: toolMessage('x'.repeat(40)) },
+    sourceEventSeqs: [30],
+  }
+  const after = applyContextHealthEvent(pruned, replacement)
+  assert.equal(after.prunedRemovedTokens, 62)
+  assert.equal(after.pendingPruneSeq, 0)
+  assert.equal(after.pendingPruneTokens, 0)
+  assert.equal(after.prunedTokens, 80, 'the original shadow price is still retained for display')
+
+  // A replacement that is not larger than the original removes zero tokens but
+  // still consumes the pending pair.
+  const tiny = applyContextHealthEvent(before, evt('compaction/prune', {
+    shadowedSeqs: [40],
+    shadowedTokenCount: 10,
+  }))
+  const tinyAfter = applyContextHealthEvent(tiny, {
+    type: 'tool/result',
+    seq: 100,
+    time: 1,
+    data: { turn: 1, step: 1, message: toolMessage('x'.repeat(40)) },
+    sourceEventSeqs: [40],
+  })
+  assert.equal(tinyAfter.prunedRemovedTokens, 0)
+  assert.equal(tinyAfter.pendingPruneTokens, 0)
+  assert.notEqual(tinyAfter, tiny)
+
+  // Unrelated tool results and malformed matching replacements leave the
+  // pending pair untouched and never throw.
+  const unrelated = { type: 'tool/result', seq: 101, time: 1, data: { message: toolMessage('x'.repeat(40)) } }
+  assert.equal(applyContextHealthEvent(pruned, unrelated), pruned)
+  const malformed = {
+    type: 'tool/result',
+    seq: 102,
+    time: 1,
+    data: { message: { role: 'tool', content: 'nope' } },
+    sourceEventSeqs: [30],
+  }
+  assert.equal(applyContextHealthEvent(pruned, malformed), pruned)
 })
 
 test('irrelevant events return the exact same state reference', () => {
@@ -224,6 +287,9 @@ test('state accumulates across the whole log, including an inherited prefix', ()
     prunedToolResults: 4,
     compactionShadowedTokens: 450,
     prunedTokens: 100,
+    prunedRemovedTokens: 0,
+    pendingPruneSeq: 4,
+    pendingPruneTokens: 10,
   })
   // State is plain JSON and passes the strict schema as-is.
   assert.deepEqual(parseContextHealthState(JSON.parse(JSON.stringify(state))), state)
@@ -244,6 +310,9 @@ test('JSON round-trip, structured clone, and schema/view validation for a folded
     prunedToolResults: 3,
     compactionShadowedTokens: 1234,
     prunedTokens: 421,
+    prunedRemovedTokens: 0,
+    pendingPruneSeq: 9,
+    pendingPruneTokens: 100,
   })
 
   // Plain JSON round-trip preserves the exact state.
