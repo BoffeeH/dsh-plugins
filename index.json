@@ -55,6 +55,19 @@
       },
       "versions": [
         {
+          "version": "1.4.1",
+          "publishTimestamp": 1797809310,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "ae413b0c09ce7fbeba82d88aa077e0f96fa7ae16",
+            "path": "dsh-context-health"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
+        {
           "version": "1.4.0",
           "publishTimestamp": 1797776799,
           "source": {
@@ -84,6 +97,19 @@
         "directory": "dsh-turn-notify"
       },
       "versions": [
+        {
+          "version": "0.6.1",
+          "publishTimestamp": 1797809310,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "ae413b0c09ce7fbeba82d88aa077e0f96fa7ae16",
+            "path": "dsh-turn-notify"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
         {
           "version": "0.6.0",
           "publishTimestamp": 1797776799,
