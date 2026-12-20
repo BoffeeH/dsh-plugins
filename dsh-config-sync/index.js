@@ -489,6 +489,263 @@ const DSH_TARGETS = {
   pluginMarket: { patchId: 'plugin-market', packageName: '@deepseek-ai/dsh-plugin-market' },
 }
 
+// Plugin membership follows the running profile, not a stale allowlist.
+// These are the only structural exclusions: the sync plugin itself, the
+// remote/device bridge (kept out by design), and the profile's own base/app
+// infrastructure bundles.
+const PLUGIN_EXCLUSIONS = new Set([
+  '@local/dsh-config-sync',
+  '@agents-anywhere/dsh-bridge-next',
+])
+const INFRASTRUCTURE_BUNDLES = new Set([
+  '@deepseek-ai/dsh-base',
+  '@deepseek-ai/dsh-web-app',
+  '@deepseek-ai/dsh-desktop-host',
+])
+
+// Fields already presented by the friendly, hand-labelled rows. Everything
+// else discovered from plugin config is added as an extra setting row.
+const FRIENDLY_PLUGIN_FIELDS = {
+  '@local/dsh-agent-live': new Set(['theme']),
+  '@local/dsh-context-health': new Set(['showPercent']),
+  '@local/dsh-turn-notify': new Set(['maxChars', 'idleSeconds']),
+  '@deepseek-ai/dsh-plugin-market': new Set(['indexes']),
+  'dsh-whale-widget': new Set(['size', 'bubble', 'usageSettings']),
+}
+
+const PLUGIN_FIELD_LABELS = {
+  botId: '通知绑定 Bot',
+  targetId: '通知目标 ID',
+  toUserId: '通知目标用户 ID',
+  targetName: '通知目标名称',
+  summaryProvider: '摘要模型提供方',
+  summaryModel: '摘要模型',
+  excludeWorkspaces: '排除的工作区',
+  fetchTimeoutMs: '索引读取超时',
+  maxBytes: '索引最大体积',
+  cacheTtlMs: '索引缓存时间',
+  detailMaxBytes: '详情文档最大体积',
+  detailImageMaxBytes: '详情图片最大体积',
+  detailRepositoryMaxBytes: '详情仓库最大体积',
+  detailCacheMaxBytes: '详情缓存最大体积',
+  detailCacheDir: '详情缓存目录',
+  detailGitTimeoutMs: '详情 Git 超时',
+  detailNpmFileSources: '详情文件镜像',
+  detailGitlabHosts: 'GitLab 主机',
+  maxRequestSteps: '最大请求步数',
+  maxKeptTurns: '保留对话轮数',
+  maxEvents: '最大事件数',
+  maxNodes: '最大节点数',
+  maxArchiveNodes: '归档最大节点数',
+  maxFileOps: '最大文件操作数',
+  maxCommands: '最大命令数',
+  maxSpans: '最大 Span 数',
+  maxCommandChars: '命令最大字符数',
+  defaultPlacement: '默认放置位置',
+  defaultGranularity: '默认粒度',
+  defaultTimelineMode: '默认时间线模式',
+  defaultTimelineMetric: '默认时间线指标',
+  defaultDeltaBase: '默认差值基准',
+  defaultToolSort: '默认工具排序',
+  defaultFileSort: '默认文件排序',
+  insightsEntry: '洞察入口显示',
+  overviewAutoSteps: '概览自动步数',
+  defaultOverviewRange: '默认概览范围',
+  fleetTab: '并发标签显示',
+  sessionPanelCard: '会话面板卡片显示',
+  balanceSource: '余额来源',
+  promptPrefix: '提示词前缀',
+  promptSuffix: '提示词后缀',
+  defaultProvider: '默认语音识别提供方',
+  autoOrder: '自动选择顺序',
+  dataRoot: '数据目录',
+}
+
+function isManagedPluginBundle(bundle) {
+  if (!bundle || typeof bundle.name !== 'string' || !bundle.name) return false
+  if (PLUGIN_EXCLUSIONS.has(bundle.name) || INFRASTRUCTURE_BUNDLES.has(bundle.name)) return false
+  if (bundle.installed === true) return true
+  return bundle.official === true && bundle.optional === true && bundle.enabled === true && bundle.availability === 'installation'
+}
+
+function pluginModuleNames(bundle) {
+  const names = new Set([bundle.name])
+  if (Array.isArray(bundle.rows)) {
+    for (const row of bundle.rows) {
+      if (row && typeof row.moduleName === 'string' && row.moduleName) names.add(row.moduleName)
+    }
+  }
+  return names
+}
+
+function isLoaderExpressionValue(value) {
+  return isObject(value) && Object.keys(value).length === 1 && typeof value.__jsExpr === 'string'
+}
+
+function isSensitivePluginField(field) {
+  return /(api[_-]?key|secret|token|password|passwd|credential|authorization|private[_-]?key)/i.test(field)
+}
+
+function isDevicePluginField(field) {
+  return /(?:^|_)(?:dataRoot|root|path|dir|directory|file|filePath|cacheDir|workspaceRoot)$/i.test(field) || /(?:Dir|Root|Path)$/u.test(field)
+}
+
+function filterPluginFields(fields) {
+  const output = {}
+  if (!isObject(fields)) return output
+  for (const [field, value] of Object.entries(fields)) {
+    if (value === undefined || isLoaderExpressionValue(value)) continue
+    if (isSensitivePluginField(field) || isDevicePluginField(field)) continue
+    output[field] = value
+  }
+  return output
+}
+
+function resolveSchemaValue(schema, value) {
+  if (typeof schema === 'function') {
+    try {
+      const resolved = schema(value)
+      if (isObject(resolved)) return resolved
+    } catch {
+      // Fall back to the raw layer config when validation cannot resolve it.
+    }
+  }
+  return isObject(value) ? value : {}
+}
+
+function describePluginField(field) {
+  if (PLUGIN_FIELD_LABELS[field]) return PLUGIN_FIELD_LABELS[field]
+  return field
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .replace(/^./, (character) => character.toUpperCase())
+}
+
+function formatGenericSetting(value) {
+  if (value === undefined || value === null || value === '') return '未设置'
+  if (typeof value === 'boolean') return value ? '开启' : '关闭'
+  if (typeof value === 'number') return String(value)
+  if (typeof value === 'string') return value.length > 120 ? `${value.slice(0, 117)}...` : value
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '空'
+    const text = value.map((item) => (typeof item === 'string' ? item : JSON.stringify(item))).join(', ')
+    return text.length > 120 ? `${text.slice(0, 117)}...` : text
+  }
+  const text = JSON.stringify(value)
+  return text.length > 120 ? `${text.slice(0, 117)}...` : text
+}
+
+function readDynamicPluginSettings(bundles, snapshot) {
+  const result = new Map()
+  for (const bundle of bundles.values()) {
+    if (!isManagedPluginBundle(bundle)) continue
+    const names = pluginModuleNames(bundle)
+    const rows = []
+    const fields = {}
+    const defaults = {}
+    for (const row of snapshot.rows) {
+      const entry = row?.entry
+      const packageName = String(entry?.options?.name ?? '')
+      if (!names.has(packageName)) continue
+      const patchId = String(entry?.options?.id ?? '')
+      if (!patchId) continue
+      const raw = effectiveConfig(row)
+      const schema = entry?.fiber?.runtime?.Config
+      if (raw === undefined && typeof schema !== 'function') continue
+      const resolved = resolveSchemaValue(schema, raw)
+      const defaultFields = schema === undefined ? {} : resolveSchemaValue(schema, undefined)
+      const filteredFields = filterPluginFields(resolved)
+      const filteredDefaults = filterPluginFields(defaultFields)
+      if (Object.keys(filteredFields).length === 0 && Object.keys(filteredDefaults).length === 0) continue
+      rows.push({ patchId, packageName, fields: filteredFields, defaults: filteredDefaults })
+      Object.assign(fields, filteredFields)
+      Object.assign(defaults, filteredDefaults)
+    }
+    result.set(bundle.name, { fields, defaults, rows })
+  }
+  return result
+}
+
+function derivePluginSource(bundle) {
+  if (bundle.official === true) return { kind: 'official', label: '官方自带', spec: null }
+  const source = typeof bundle.source === 'string' ? bundle.source.trim() : ''
+  if (/^git\+https:\/\/github\.com\/BoffeeH\/[A-Za-z0-9_.-]+\.git#[0-9a-f]{40}(?:&path:\/[A-Za-z0-9_./-]+)?$/.test(source)) {
+    return { kind: 'git', label: 'GitHub 插件索引', spec: source }
+  }
+  if (source && source.startsWith(`${bundle.name}@`)) {
+    return { kind: 'npm', label: '插件市场', spec: source }
+  }
+  return undefined
+}
+
+function buildDynamicPluginCollections(manifest, bundles, snapshot) {
+  const dynamic = readDynamicPluginSettings(bundles, snapshot)
+  const selected = [...bundles.values()].filter(isManagedPluginBundle)
+  const selectedNames = new Set(selected.map((bundle) => bundle.name))
+  const existing = new Map(manifest.plugins.map((plugin) => [plugin.name, plugin]))
+  const orderedNames = []
+  for (const plugin of manifest.plugins) {
+    if (selectedNames.has(plugin.name)) orderedNames.push(plugin.name)
+  }
+  for (const bundle of selected) {
+    if (!orderedNames.includes(bundle.name)) orderedNames.push(bundle.name)
+  }
+
+  const plugins = []
+  for (const name of orderedNames) {
+    const bundle = bundles.get(name)
+    const previous = existing.get(name)
+    const title = previous?.title ?? (typeof bundle.title === 'string' && bundle.title ? bundle.title : name)
+    let source = previous?.source ?? derivePluginSource(bundle)
+    if (!source) {
+      throw new RepoError(`本机插件「${title}」是从本地文件夹安装的，无法自动生成可安装来源；请先在清单里给它提供来源，再上传。`)
+    }
+    let version = typeof bundle.version === 'string' && bundle.version
+      ? bundle.version
+      : previous?.version
+    if (!version) throw new RepoError(`本机插件「${title}」缺少版本号，无法上传。`)
+    if (source.kind === 'npm') {
+      source = { ...source, spec: `${name}@${version}` }
+    } else if (source.kind === 'git' && !previous) {
+      // A newly discovered Git plugin keeps the commit pinned by its bundle source.
+      source = { ...source }
+    } else if (source.kind === 'git' && previous) {
+      // Existing self-built plugins keep their pinned commit; a local version
+      // change is not enough to invent a new commit.
+      version = previous.version
+    }
+    plugins.push({ name, title, version, enabled: !!bundle.enabled, source })
+  }
+
+  const pluginSettings = {}
+  for (const name of orderedNames) {
+    const previous = existing.get(name)
+    const isNew = !previous
+    const remote = filterPluginFields(isObject(manifest.pluginSettings?.[name]) ? manifest.pluginSettings[name] : {})
+    const next = { ...remote }
+    const local = dynamic.get(name)
+    if (local) {
+      for (const [field, value] of Object.entries(local.fields)) {
+        if (Object.hasOwn(next, field) || isNew || !deepEqual(value, local.defaults[field])) {
+          next[field] = value
+        }
+      }
+    }
+    if (name === 'dsh-whale-widget') {
+      const files = readLocalPreferences()
+      if (isObject(files.whaleSize)) {
+        const { updatedAt: _updatedAt, ...localSize } = files.whaleSize
+        next.size = localSize
+      }
+      if (isObject(files.whaleBubble)) next.bubble = files.whaleBubble
+      if (isObject(files.whaleUsage?.settings)) next.usageSettings = files.whaleUsage.settings
+    }
+    if (Object.keys(next).length > 0) pluginSettings[name] = next
+  }
+
+  return { plugins, pluginSettings }
+}
+
 function pluginRepoUrlFromManifest(manifest) {
   const urls = new Set()
   for (const plugin of manifest.plugins) {
@@ -599,21 +856,13 @@ function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remo
   const base = baseManifestOf(manifest)
   const next = JSON.parse(JSON.stringify(base))
   const localDsh = readLocalDshSettings(snapshot, bundles)
-  const localPlugins = readLocalPluginSettings(snapshot, bundles)
-  const files = localDsh.files
 
-  // Plugins: send the local enabled state. Market (npm) plugins can also send
-  // their local version and matching spec; self-built Git sources stay pinned
-  // to the repository's commits because plugin code is not uploaded here.
-  for (const plugin of next.plugins) {
-    const bundle = bundles.get(plugin.name)
-    if (!isBundleAvailable(bundle)) continue
-    plugin.enabled = !!bundle.enabled
-    if (plugin.source.kind === 'npm' && typeof bundle.version === 'string' && bundle.version) {
-      plugin.version = bundle.version
-      plugin.source.spec = `${plugin.name}@${bundle.version}`
-    }
-  }
+  // Plugin membership and personalization follow the running profile. No
+  // fixed list is maintained here: installed plugins are added, uninstalled
+  // plugins are removed, and each plugin's settings follow its actual config.
+  const dynamicPlugins = buildDynamicPluginCollections(manifest, bundles, snapshot)
+  next.plugins = dynamicPlugins.plugins
+  next.pluginSettings = dynamicPlugins.pluginSettings
 
   const dsh = next.dshSettings
   if (isObject(dsh.defaultModel) && isObject(localDsh.defaultModel)) {
@@ -651,26 +900,6 @@ function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remo
         dsh.notifications[field.key] = localDsh.notifications[field.key]
       }
     }
-  }
-
-  const ps = next.pluginSettings
-  const setPluginValue = (name, field, value) => {
-    if (isObject(ps[name]) && Object.hasOwn(ps[name], field) && value !== undefined) ps[name][field] = value
-  }
-  setPluginValue('@local/dsh-agent-live', 'theme', localPlugins.agentLiveTheme)
-  setPluginValue('@local/dsh-context-health', 'showPercent', localPlugins.contextHealthShowPercent)
-  setPluginValue('@local/dsh-turn-notify', 'maxChars', localPlugins.turnNotifyMaxChars)
-  setPluginValue('@local/dsh-turn-notify', 'idleSeconds', localPlugins.turnNotifyIdleSeconds)
-  setPluginValue('@deepseek-ai/dsh-plugin-market', 'indexes', localPlugins.pluginMarketIndexes)
-
-  const pluginPersonalization = isObject(ps['dsh-whale-widget']) ? ps['dsh-whale-widget'] : undefined
-  if (isObject(pluginPersonalization?.size) && isObject(files.whaleSize)) {
-    const { updatedAt: _updatedAt, ...localSize } = files.whaleSize
-    pluginPersonalization.size = localSize
-  }
-  if (isObject(pluginPersonalization?.bubble) && isObject(files.whaleBubble)) pluginPersonalization.bubble = files.whaleBubble
-  if (isObject(pluginPersonalization?.usageSettings) && isObject(files.whaleUsage?.settings)) {
-    pluginPersonalization.usageSettings = files.whaleUsage.settings
   }
 
   const manifestChanged = !deepEqual(next, base)
@@ -944,6 +1173,61 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
         severity: severityFor(localUsage, repoUsage),
         choiceLabels: presentChoiceLabels(isObject(localUsage), isObject(repoUsage)),
       }, { type: 'whale-file', group: 'usage', data: repoUsage, failureLabel: '线上插件用量提示与事件音效' })
+    }
+  }
+
+  // Everything else a plugin exposes in its config is discovered from the live
+  // config rows. A missing remote setting is treated as its schema default, so
+  // unchanged defaults do not create noise; non-default values and remote
+  // values do become rows. This is what keeps personalization dynamic without
+  // a maintained per-plugin field list.
+  const discoveredPluginSettings = readDynamicPluginSettings(bundles, snapshot)
+  for (const plugin of manifest.plugins) {
+    const local = discoveredPluginSettings.get(plugin.name)
+    if (!local) continue
+    const covered = FRIENDLY_PLUGIN_FIELDS[plugin.name] ?? new Set()
+    const remote = filterPluginFields(isObject(pluginSettings[plugin.name]) ? pluginSettings[plugin.name] : {})
+    const rowForField = new Map()
+    for (const row of local.rows) {
+      for (const field of Object.keys(row.fields)) {
+        if (!rowForField.has(field)) rowForField.set(field, row)
+      }
+    }
+    const candidates = new Set([...Object.keys(local.fields), ...Object.keys(remote)])
+    for (const field of candidates) {
+      if (covered.has(field) || isSensitivePluginField(field) || isDevicePluginField(field)) continue
+      const targetRow = rowForField.get(field)
+      if (!targetRow) continue
+      const localHas = Object.hasOwn(local.fields, field)
+      const remoteHas = Object.hasOwn(remote, field)
+      const localValue = local.fields[field]
+      let remoteValue = remote[field]
+      let remoteIsDefault = false
+      if (!remoteHas) {
+        if (!localHas || !Object.hasOwn(local.defaults, field)) continue
+        if (deepEqual(localValue, local.defaults[field])) continue
+        remoteValue = local.defaults[field]
+        remoteIsDefault = true
+      } else if (localHas && deepEqual(localValue, remoteValue)) {
+        continue
+      }
+      const label = describePluginField(field)
+      const failureLabel = `${plugin.title}：${label}`
+      add('plugin-settings', {
+        id: `plugin-setting:${plugin.name}:${field}`,
+        kind: 'setting',
+        title: label,
+        subtitle: plugin.title,
+        local: localHas ? formatGenericSetting(localValue) : '未设置',
+        remote: remoteHas ? formatGenericSetting(remoteValue) : `默认（${formatGenericSetting(remoteValue)}）`,
+        severity: severityFor(localHas ? localValue : undefined, remoteValue),
+        choiceLabels: presentChoiceLabels(localHas, remoteHas || remoteIsDefault),
+      }, {
+        type: 'config-edit',
+        target: { patchId: targetRow.patchId, packageName: targetRow.packageName },
+        fields: { [field]: remoteValue },
+        failureLabel,
+      })
     }
   }
 

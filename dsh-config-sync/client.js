@@ -103,6 +103,7 @@ window.__ModuleLoader__.load({
       'confirm.uploadTitle': '确认上传本机配置',
       'confirm.uploadDescription': '将把本机当前的白名单配置写入公开仓库并推送；仓库里多出的插件或本机没有的设置不会被删除。',
       'confirm.uploadChanges': '本机与仓库有 {count} 项不同；上传会按本机当前已有的值整体写入，不按上面逐项的“用本机/用仓库”选择。',
+      'confirm.uploadNoDiff': '当前没有检测到设置差异；如果本机有新增插件，上传会把它们加入仓库。',
       'confirm.uploadTip1': '需要这台电脑有 GitHub 推送权限（Git 凭据）。',
       'confirm.uploadTip2': '不会上传密钥、登录态、会话、附件或插件本地账本。',
       'confirm.uploadTip3': '自建插件的代码和版本不会自动上传；仓库里多出的插件也不会被删除。',
@@ -222,6 +223,7 @@ window.__ModuleLoader__.load({
       'confirm.uploadTitle': 'Confirm local upload',
       'confirm.uploadDescription': 'This computer’s current whitelisted configuration will be written to the public repository and pushed. Plugins or settings that exist only in the repository are not deleted.',
       'confirm.uploadChanges': '{count} items differ between this computer and the repository; upload writes local values as a whole, not the per-row choices above.',
+      'confirm.uploadNoDiff': 'No setting differences were detected; if this computer has newly installed plugins, upload adds them to the repository.',
       'confirm.uploadTip1': 'This computer needs GitHub push access (Git credentials).',
       'confirm.uploadTip2': 'Keys, login state, sessions, attachments and plugin local ledgers are never uploaded.',
       'confirm.uploadTip3': 'Self-built plugin code and versions are not uploaded automatically; extra plugins in the repository are kept.',
@@ -1918,7 +1920,7 @@ window.__ModuleLoader__.load({
       }
 
       const openUploadConfirm = () => {
-        if (busy || rowCount === 0) return
+        if (busy) return
         setApplyError(null)
         setConfirmKind('upload')
         setConfirmOpen(true)
@@ -2358,8 +2360,8 @@ window.__ModuleLoader__.load({
         h('button', {
           type: 'button',
           className: 'dcs-btn dcs-btn-secondary',
-          disabled: busy || rowCount === 0,
-          title: rowCount === 0 ? t('action.uploadNeedCheck') : t('action.uploadTitle'),
+          disabled: busy,
+          title: t('action.uploadTitle'),
           onClick: openUploadConfirm,
           'data-dcs-action': 'upload',
         }, t('action.upload')),
@@ -2595,7 +2597,9 @@ window.__ModuleLoader__.load({
           h('p', { className: 'dcs-modal-desc', id: confirmDescId }, t(modalIsUpload ? 'confirm.uploadDescription' : 'confirm.description')),
         ),
         modalIsUpload
-          ? h('p', { className: 'dcs-modal-desc' }, t('confirm.uploadChanges', { count: rowCount }))
+          ? h('p', { className: 'dcs-modal-desc' }, rowCount > 0
+            ? t('confirm.uploadChanges', { count: rowCount })
+            : t('confirm.uploadNoDiff'))
           : h('ul', { className: 'dcs-confirm-stats' },
             h('li', { className: 'dcs-confirm-stat' },
               h('span', { className: 'dcs-stat-dot dcs-is-remote', 'aria-hidden': 'true' }),
