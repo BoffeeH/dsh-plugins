@@ -1,0 +1,1564 @@
+/**
+ * @local/dsh-config-sync — Host half.
+ *
+ * Reads a public GitHub data repository, compares its whitelisted plugin and
+ * settings state with this computer, and applies the user's explicit choices.
+ * The first version is read-only toward the repository and never restarts DSH.
+ */
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { isDeepStrictEqual } from 'node:util'
+import {
+  NOTIFICATION_FIELDS,
+  deepEqual,
+  formatAgentLiveTheme,
+  formatBool,
+  formatDesktopTheme,
+  formatIndexes,
+  formatLocale,
+  formatMaxChars,
+  formatMilliseconds,
+  formatModel,
+  formatModels,
+  formatPerformance,
+  formatReasoning,
+  formatSeconds,
+  formatTranscript,
+  humanError,
+  summarizeWhaleBubble,
+  summarizeWhaleSize,
+  summarizeWhaleUsage,
+} from './lib/core.js'
+
+export const name = 'dsh-config-sync'
+export const inject = ['webServer', 'pluginManager', 'configEditor']
+
+const ROUTE_BASE = '/dsh-config-sync'
+const CONFIG_PATH = 'Config/sync.json'
+const DEFAULT_REPO_URL = 'https://github.com/BoffeeH/dsh-config'
+const DEFAULT_BRANCH = 'main'
+const STATE_FILE_NAME = '.dsh-config-sync.json'
+const BACKUP_DIR_NAME = 'dsh-config-sync'
+const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+const MAX_BODY_BYTES = 256 * 1024
+
+const DEFAULT_PLUGIN_SETTINGS = {
+  agentLiveTheme: 'naruto',
+  contextHealthShowPercent: false,
+  turnNotifyMaxChars: 50,
+  turnNotifyIdleSeconds: 180,
+  pluginMarketIndexes: [],
+}
+
+class RepoError extends Error {
+  constructor(userMessage, cause) {
+    super(userMessage, cause === undefined ? undefined : { cause })
+    this.name = 'RepoError'
+    this.userMessage = userMessage
+  }
+}
+
+function dshHome() {
+  return process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
+}
+
+function stateFilePath() {
+  return path.join(dshHome(), STATE_FILE_NAME)
+}
+
+function readJsonFile(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    return undefined
+  }
+}
+
+function readJsonObject(file) {
+  const value = readJsonFile(file)
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined
+}
+
+function writeJsonFile(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const text = `${JSON.stringify(value, null, 2)}\n`
+  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
+  try {
+    fs.writeFileSync(temporary, text, { encoding: 'utf8', mode: 0o600 })
+    try {
+      fs.renameSync(temporary, file)
+    } catch {
+      fs.copyFileSync(temporary, file)
+      fs.rmSync(temporary, { force: true })
+    }
+  } catch (error) {
+    fs.rmSync(temporary, { force: true })
+    throw error
+  }
+}
+
+function normalizeRepoUrl(input) {
+  const raw = String(input ?? '').trim().replace(/^git\+/, '')
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new RepoError('数据仓库地址需要是 GitHub 仓库地址，例如 https://github.com/BoffeeH/dsh-config')
+  }
+  if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'github.com') {
+    throw new RepoError('数据仓库地址需要是 GitHub 仓库地址，例如 https://github.com/BoffeeH/dsh-config')
+  }
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (parts.length !== 2) {
+    throw new RepoError('数据仓库地址需要写成 https://github.com/账号/仓库名')
+  }
+  const owner = parts[0]
+  const repo = parts[1].replace(/\.git$/, '')
+  if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
+    throw new RepoError('数据仓库地址里有不支持的字符，请检查仓库地址。')
+  }
+  return { owner, repo, url: `https://github.com/${owner}/${repo}` }
+}
+
+function normalizeBranch(input) {
+  const branch = String(input ?? '').trim()
+  if (!branch) throw new RepoError('分支不能为空。')
+  if (branch.length > 120 || !/^[A-Za-z0-9._/-]+$/.test(branch) || branch.includes('..') || branch.startsWith('/') || branch.endsWith('/')) {
+    throw new RepoError('分支名不合法，请填写例如 main 这样的分支名。')
+  }
+  return branch
+}
+
+function readLocalState() {
+  const raw = readJsonObject(stateFilePath())
+  let repoUrl = DEFAULT_REPO_URL
+  let branch = DEFAULT_BRANCH
+  if (raw && typeof raw.repoUrl === 'string') {
+    try {
+      repoUrl = normalizeRepoUrl(raw.repoUrl).url
+    } catch {
+      repoUrl = DEFAULT_REPO_URL
+    }
+  }
+  if (raw && typeof raw.branch === 'string') {
+    try {
+      branch = normalizeBranch(raw.branch)
+    } catch {
+      branch = DEFAULT_BRANCH
+    }
+  }
+  return {
+    repoUrl,
+    branch,
+    lastResult: raw && raw.lastResult && typeof raw.lastResult === 'object' ? raw.lastResult : null,
+    lastBackup: raw && typeof raw.lastBackup === 'string' ? raw.lastBackup : null,
+  }
+}
+
+function writeLocalState(next) {
+  writeJsonFile(stateFilePath(), {
+    repoUrl: next.repoUrl,
+    branch: next.branch,
+    lastResult: next.lastResult ?? null,
+    lastBackup: next.lastBackup ?? null,
+  })
+}
+
+function runExecutable(file, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(file, args, {
+      encoding: 'utf8',
+      timeout: 45_000,
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+      ...options,
+    }, (error, stdout, stderr) => {
+      if (error) {
+        error.stdout = stdout
+        error.stderr = stderr
+        reject(error)
+        return
+      }
+      resolve(stdout)
+    })
+  })
+}
+
+function isNotFoundError(error) {
+  const text = `${error?.stderr ?? ''}\n${error?.stdout ?? ''}\n${error?.message ?? ''}`
+  return /\b404\b/.test(text) || /not found/i.test(text) || /no such file/i.test(text)
+}
+
+async function fetchWithCurl(url) {
+  const curl = process.platform === 'win32' ? 'curl.exe' : 'curl'
+  const args = ['-fsSL', '--max-time', '25']
+  if (process.platform === 'win32') args.push('--ssl-no-revoke')
+  args.push(url)
+  try {
+    return await runExecutable(curl, args)
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+    }
+    throw error
+  }
+}
+
+async function fetchWithGit(owner, repo, branch) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-sync-'))
+  try {
+    await runExecutable('git', [
+      'clone', '--quiet', '--depth', '1', '--branch', branch,
+      `https://github.com/${owner}/${repo}.git`, directory,
+    ], {
+      timeout: 60_000,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    })
+    const file = path.join(directory, CONFIG_PATH)
+    try {
+      return fs.readFileSync(file, 'utf8')
+    } catch {
+      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+}
+
+async function fetchRepositoryText(repoUrl, branch) {
+  const { owner, repo } = normalizeRepoUrl(repoUrl)
+  const branchPath = branch.split('/').map(encodeURIComponent).join('/')
+  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${CONFIG_PATH}`
+  let lastError
+
+  try {
+    const response = await fetch(rawUrl, {
+      headers: { 'user-agent': 'dsh-config-sync/0.1.0' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (response.status === 404) {
+      throw new RepoError('仓库里找不到 Config/sync.json，请确认仓库地址和分支。')
+    }
+    if (!response.ok) {
+      if (response.status >= 500) throw new Error(`HTTP ${response.status}`)
+      throw new RepoError(`读取仓库失败（HTTP ${response.status}）。请确认仓库是公开的，或检查仓库地址。`)
+    }
+    return await response.text()
+  } catch (error) {
+    if (error instanceof RepoError) throw error
+    lastError = error
+  }
+
+  try {
+    return await fetchWithCurl(rawUrl)
+  } catch (error) {
+    if (error instanceof RepoError) throw error
+    lastError = error
+  }
+
+  try {
+    return await fetchWithGit(owner, repo, branch)
+  } catch (error) {
+    if (error instanceof RepoError) throw error
+    lastError = error
+  }
+
+  throw new RepoError('仓库无法访问。请检查网络，或确认仓库地址和分支；如果是私有仓库，第一版暂不支持。', lastError)
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function normalizePluginSource(source, name, version) {
+  if (!isObject(source) || typeof source.kind !== 'string') {
+    throw new RepoError(`仓库清单里的插件「${name}」缺少来源信息，已停止同步。`)
+  }
+  const kind = source.kind
+  if (kind === 'official') {
+    return { kind, label: typeof source.label === 'string' && source.label ? source.label : '官方自带', spec: null }
+  }
+  if (kind === 'npm') {
+    const spec = typeof source.spec === 'string' ? source.spec.trim() : ''
+    if (!spec || spec !== `${name}@${version}`) {
+      throw new RepoError(`仓库清单里插件「${name}」的市场来源和版本不一致，已停止同步。`)
+    }
+    return { kind, label: typeof source.label === 'string' && source.label ? source.label : '插件市场', spec }
+  }
+  if (kind === 'git') {
+    const spec = typeof source.spec === 'string' ? source.spec.trim() : ''
+    const valid = /^git\+https:\/\/github\.com\/BoffeeH\/[A-Za-z0-9_.-]+\.git#[0-9a-f]{40}(?:&path:\/[A-Za-z0-9_./-]+)?$/.test(spec)
+    if (!valid) {
+      throw new RepoError(`仓库清单里插件「${name}」的安装来源不受支持；只允许 BoffeeH 仓库的固定提交。`)
+    }
+    return { kind, label: typeof source.label === 'string' && source.label ? source.label : 'GitHub 插件索引', spec }
+  }
+  throw new RepoError(`仓库清单里插件「${name}」的来源类型不受支持，已停止同步。`)
+}
+
+function validateManifest(value) {
+  if (!isObject(value)) throw new RepoError('仓库里的同步内容不是有效格式。')
+  if (value.format !== 1) throw new RepoError('仓库里的同步内容版本不受支持，请更新同步插件。')
+  if (!Array.isArray(value.plugins)) throw new RepoError('仓库里的同步内容缺少插件清单。')
+  if (value.dshSettings !== undefined && !isObject(value.dshSettings)) throw new RepoError('仓库里的 DSH 设置格式不对。')
+  if (value.pluginSettings !== undefined && !isObject(value.pluginSettings)) throw new RepoError('仓库里的插件设置格式不对。')
+  if (value.whaleSettings !== undefined && !isObject(value.whaleSettings)) throw new RepoError('仓库里的鲸鱼设置格式不对。')
+
+  const plugins = value.plugins.map((entry, index) => {
+    if (!isObject(entry) || typeof entry.name !== 'string' || !entry.name) {
+      throw new RepoError(`仓库清单第 ${index + 1} 个插件缺少包名。`)
+    }
+    if (typeof entry.version !== 'string' || !entry.version) {
+      throw new RepoError(`仓库清单里的插件「${entry.name}」缺少版本号。`)
+    }
+    if (typeof entry.enabled !== 'boolean') {
+      throw new RepoError(`仓库清单里的插件「${entry.name}」缺少启用状态。`)
+    }
+    return {
+      name: entry.name,
+      title: typeof entry.title === 'string' && entry.title ? entry.title : entry.name,
+      version: entry.version,
+      enabled: entry.enabled,
+      source: normalizePluginSource(entry.source, entry.name, entry.version),
+    }
+  })
+
+  return {
+    format: 1,
+    generatedAt: typeof value.generatedAt === 'string' ? value.generatedAt : null,
+    plugins,
+    dshSettings: value.dshSettings ?? {},
+    pluginSettings: value.pluginSettings ?? {},
+    whaleSettings: value.whaleSettings ?? {},
+  }
+}
+
+async function fetchManifest(repoUrl, branch) {
+  let text
+  try {
+    text = await fetchRepositoryText(repoUrl, branch)
+  } catch (error) {
+    throw error instanceof RepoError ? error : new RepoError('仓库无法访问。请检查网络，或确认仓库地址和分支。', error)
+  }
+  if (Buffer.byteLength(text, 'utf8') > MAX_MANIFEST_BYTES) {
+    throw new RepoError('仓库里的同步内容太大，已停止读取。')
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    throw new RepoError('仓库里的同步内容看不懂（Config/sync.json 不是有效 JSON）。')
+  }
+  return validateManifest(parsed)
+}
+
+function findConfigurationRow(rows, target) {
+  const { patchId, packageName } = target
+  const exact = rows.find((row) => {
+    const id = String(row?.entry?.options?.id ?? '')
+    return id === patchId || id === `include:${patchId}`
+  })
+  if (exact) return exact
+  return rows.find((row) => String(row?.entry?.options?.name ?? '') === packageName)
+}
+
+function effectiveConfig(row) {
+  if (!row) return undefined
+  const output = {}
+  for (const layer of [row.inherited, row.override, row.entry?.options?.config]) {
+    if (isObject(layer)) Object.assign(output, layer)
+  }
+  return output
+}
+
+function readConfigSnapshot(ctx) {
+  let rows
+  try {
+    rows = ctx.configEditor.configuration()
+  } catch (error) {
+    throw new RepoError(`读取本机设置失败：${humanError(error)}`, error)
+  }
+  return {
+    rows,
+    config(target) {
+      return effectiveConfig(findConfigurationRow(rows, target))
+    },
+  }
+}
+
+function readLocalPreferences() {
+  const home = dshHome()
+  return {
+    desktopPreferences: readJsonObject(path.join(home, 'desktop-preferences.json')) ?? {},
+    desktopLocale: readJsonObject(path.join(home, 'desktop-locale.json')) ?? {},
+    desktopTheme: readJsonObject(path.join(home, 'desktop-theme.json')) ?? {},
+    whaleSize: readJsonObject(path.join(home, '.dshw-size.json')),
+    whaleBubble: readJsonObject(path.join(home, '.dshw-bubble.json')),
+    whaleUsage: readJsonObject(path.join(home, '.dshw-usage.json')),
+  }
+}
+
+function isBundleAvailable(bundle) {
+  return !!bundle && bundle.availability !== 'missing' && (bundle.installed || bundle.availability === 'installation')
+}
+
+function isAbsent(value) {
+  return value === undefined || value === null || value === ''
+}
+
+function severityFor(local, remote) {
+  return isAbsent(local) || isAbsent(remote) ? 'difference' : 'conflict'
+}
+
+function presentChoiceLabels(local, remote) {
+  return {
+    local: local ? '保留本机' : '保持未设置',
+    remote: remote ? '用仓库' : '用仓库（未设置）',
+  }
+}
+
+const DSH_TARGETS = {
+  defaultModel: { patchId: 'agent-default-model', packageName: '@deepseek-ai/dsh-agent-default-model' },
+  uiChat: { patchId: 'ui-chat', packageName: '@deepseek-ai/dsh-client-ui-chat' },
+  subagent: { patchId: 'subagent-model-selection-settings', packageName: '@deepseek-ai/dsh-tool-subagent' },
+  agentLive: { patchId: 'dsh-agent-live', packageName: '@local/dsh-agent-live' },
+  contextHealth: { patchId: 'dsh-context-health', packageName: '@local/dsh-context-health' },
+  turnNotify: { patchId: 'dsh-turn-notify', packageName: '@local/dsh-turn-notify' },
+  pluginMarket: { patchId: 'plugin-market', packageName: '@deepseek-ai/dsh-plugin-market' },
+}
+
+function readLocalDshSettings(snapshot, bundles) {
+  const defaultModelConfig = snapshot.config(DSH_TARGETS.defaultModel)
+  const defaultModel = isObject(defaultModelConfig) && typeof defaultModelConfig.provider === 'string' && typeof defaultModelConfig.model === 'string'
+    ? { provider: defaultModelConfig.provider, model: defaultModelConfig.model }
+    : undefined
+  const reasoningEffort = typeof defaultModelConfig?.reasoningEffort === 'string' && defaultModelConfig.reasoningEffort
+    ? defaultModelConfig.reasoningEffort
+    : undefined
+
+  const uiChat = snapshot.config(DSH_TARGETS.uiChat)
+  const transcriptView = typeof uiChat?.transcriptView === 'string' && uiChat.transcriptView
+    ? uiChat.transcriptView
+    : (uiChat !== undefined ? 'standard' : undefined)
+  const performanceUsage = typeof uiChat?.performanceUsage === 'string' && uiChat.performanceUsage
+    ? uiChat.performanceUsage
+    : (uiChat !== undefined ? 'detailed' : undefined)
+
+  const subagentConfig = snapshot.config(DSH_TARGETS.subagent)
+  const subagent = subagentConfig === undefined
+    ? { enabled: undefined, allowedModels: undefined }
+    : {
+      enabled: typeof subagentConfig.enabled === 'boolean' ? subagentConfig.enabled : false,
+      allowedModels: Array.isArray(subagentConfig.allowedModels) ? subagentConfig.allowedModels : [],
+    }
+
+  const files = readLocalPreferences()
+  const notifications = {}
+  for (const field of NOTIFICATION_FIELDS) {
+    notifications[field.key] = Object.hasOwn(files.desktopPreferences, field.key) ? files.desktopPreferences[field.key] : undefined
+  }
+  return {
+    defaultModel,
+    reasoningEffort,
+    transcriptView,
+    performanceUsage,
+    subagentEnabled: subagent.enabled,
+    subagentModels: subagent.allowedModels,
+    locale: typeof files.desktopLocale.desktop === 'string' ? files.desktopLocale.desktop : undefined,
+    theme: typeof files.desktopTheme.desktop === 'string' ? files.desktopTheme.desktop : undefined,
+    notifications,
+    files,
+  }
+}
+
+function readLocalPluginSettings(snapshot, bundles) {
+  const available = (bundleName) => isBundleAvailable(bundles.get(bundleName))
+  const settings = {}
+
+  const agentLiveConfig = available('@local/dsh-agent-live') ? snapshot.config(DSH_TARGETS.agentLive) : undefined
+  settings.agentLiveTheme = available('@local/dsh-agent-live')
+    ? (typeof agentLiveConfig?.theme === 'string' ? agentLiveConfig.theme : DEFAULT_PLUGIN_SETTINGS.agentLiveTheme)
+    : undefined
+
+  const contextHealthConfig = available('@local/dsh-context-health') ? snapshot.config(DSH_TARGETS.contextHealth) : undefined
+  settings.contextHealthShowPercent = available('@local/dsh-context-health')
+    ? (typeof contextHealthConfig?.showPercent === 'boolean' ? contextHealthConfig.showPercent : DEFAULT_PLUGIN_SETTINGS.contextHealthShowPercent)
+    : undefined
+
+  const turnNotifyConfig = available('@local/dsh-turn-notify') ? snapshot.config(DSH_TARGETS.turnNotify) : undefined
+  if (available('@local/dsh-turn-notify')) {
+    settings.turnNotifyMaxChars = typeof turnNotifyConfig?.maxChars === 'number'
+      ? turnNotifyConfig.maxChars
+      : DEFAULT_PLUGIN_SETTINGS.turnNotifyMaxChars
+    settings.turnNotifyIdleSeconds = typeof turnNotifyConfig?.idleSeconds === 'number'
+      ? turnNotifyConfig.idleSeconds
+      : DEFAULT_PLUGIN_SETTINGS.turnNotifyIdleSeconds
+  } else {
+    settings.turnNotifyMaxChars = undefined
+    settings.turnNotifyIdleSeconds = undefined
+  }
+
+  const marketPluginAvailable = available('@deepseek-ai/dsh-experimental-plugin-market-bundle')
+  const marketConfig = marketPluginAvailable ? snapshot.config(DSH_TARGETS.pluginMarket) : undefined
+  settings.pluginMarketIndexes = marketPluginAvailable
+    ? (Array.isArray(marketConfig?.indexes) ? marketConfig.indexes : DEFAULT_PLUGIN_SETTINGS.pluginMarketIndexes)
+    : undefined
+
+  return settings
+}
+
+function buildPlan(ctx, manifest, bundles, snapshot) {
+  const groups = []
+  const rows = []
+  const actions = new Map()
+  const add = (groupId, row, action) => {
+    rows.push(row)
+    actions.set(row.id, action)
+    let group = groups.find((item) => item.id === groupId)
+    if (!group) {
+      const title = groupId === 'plugins' ? '插件' : groupId === 'plugin-settings' ? '插件设置' : 'DSH 设置'
+      group = { id: groupId, title, rows: [] }
+      groups.push(group)
+    }
+    group.rows.push(row)
+  }
+
+  const localDsh = readLocalDshSettings(snapshot, bundles)
+  const localPlugins = readLocalPluginSettings(snapshot, bundles)
+  const dsh = manifest.dshSettings ?? {}
+  const pluginSettings = manifest.pluginSettings ?? {}
+  const whale = manifest.whaleSettings ?? {}
+
+  // ---------------------------------------------------------------- plugins
+  for (const plugin of manifest.plugins) {
+    const bundle = bundles.get(plugin.name)
+    const available = isBundleAvailable(bundle)
+    const localVersion = typeof bundle?.version === 'string' ? bundle.version : undefined
+    const localEnabled = !!bundle?.enabled
+    const subtitle = `${plugin.name} · ${plugin.source.label}`
+
+    if (!available) {
+      if (!plugin.enabled) continue
+      const isOfficial = plugin.source.kind === 'official'
+      add('plugins', {
+        id: `plugin:install:${plugin.name}`,
+        kind: 'plugin-install',
+        title: plugin.title,
+        subtitle,
+        local: '本机没有',
+        remote: `仓库有 ${plugin.version}`,
+        severity: 'difference',
+        choiceLabels: { local: '跳过', remote: isOfficial ? '启用' : '安装' },
+      }, isOfficial
+        ? { type: 'plugin-enabled', name: plugin.name, enabled: true, sourceKind: 'official' }
+        : { type: 'plugin-install', name: plugin.name, version: plugin.version, spec: plugin.source.spec, sourceKind: plugin.source.kind })
+      continue
+    }
+
+    if (plugin.source.kind !== 'official' && plugin.enabled && localVersion && localVersion !== plugin.version) {
+      add('plugins', {
+        id: `plugin:version:${plugin.name}`,
+        kind: 'plugin-version',
+        title: plugin.title,
+        subtitle,
+        local: localVersion,
+        remote: plugin.version,
+        severity: 'conflict',
+        choiceLabels: { local: '保留本机', remote: '用仓库' },
+      }, {
+        type: 'plugin-update',
+        name: plugin.name,
+        version: plugin.version,
+        spec: plugin.source.spec,
+        sourceKind: plugin.source.kind,
+        updateKind: bundle?.update ?? null,
+        localVersion,
+      })
+    }
+
+    if (plugin.enabled !== localEnabled) {
+      add('plugins', {
+        id: `plugin:enabled:${plugin.name}`,
+        kind: 'plugin-enabled',
+        title: `${plugin.title}插件状态`,
+        subtitle,
+        local: localEnabled ? '开启' : '关闭',
+        remote: plugin.enabled ? '开启' : '关闭',
+        severity: 'conflict',
+        choiceLabels: {
+          local: localEnabled ? '保持开启' : '保持关闭',
+          remote: plugin.enabled ? '开启' : '关闭',
+        },
+      }, { type: 'plugin-enabled', name: plugin.name, enabled: plugin.enabled, sourceKind: plugin.source.kind })
+    }
+  }
+
+  // -------------------------------------------------------- plugin settings
+  const agentLive = pluginSettings['@local/dsh-agent-live']
+  if (isObject(agentLive) && Object.hasOwn(agentLive, 'theme')) {
+    const local = localPlugins.agentLiveTheme
+    const remote = agentLive.theme
+    if (!deepEqual(local, remote)) {
+      add('plugin-settings', {
+        id: 'plugin-setting:agent-live:theme',
+        kind: 'setting',
+        title: '智能体直播主题',
+        subtitle: '智能体直播',
+        local: formatAgentLiveTheme(local),
+        remote: formatAgentLiveTheme(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.agentLive,
+        fields: { theme: remote },
+        failureLabel: '智能体直播主题',
+      })
+    }
+  }
+
+  const contextHealth = pluginSettings['@local/dsh-context-health']
+  if (isObject(contextHealth) && Object.hasOwn(contextHealth, 'showPercent')) {
+    const local = localPlugins.contextHealthShowPercent
+    const remote = contextHealth.showPercent
+    if (!deepEqual(local, remote)) {
+      add('plugin-settings', {
+        id: 'plugin-setting:context-health:showPercent',
+        kind: 'setting',
+        title: '在输入框下方显示占用百分比',
+        subtitle: '上下文健康提醒',
+        local: formatBool(local),
+        remote: formatBool(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.contextHealth,
+        fields: { showPercent: remote },
+        failureLabel: '上下文健康提醒设置',
+      })
+    }
+  }
+
+  const turnNotify = pluginSettings['@local/dsh-turn-notify']
+  if (isObject(turnNotify) && Object.hasOwn(turnNotify, 'maxChars')) {
+    const local = localPlugins.turnNotifyMaxChars
+    const remote = turnNotify.maxChars
+    if (!deepEqual(local, remote)) {
+      add('plugin-settings', {
+        id: 'plugin-setting:turn-notify:maxChars',
+        kind: 'setting',
+        title: '通知摘要最多字数',
+        subtitle: '任务完成通知',
+        local: formatMaxChars(local),
+        remote: formatMaxChars(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.turnNotify,
+        fields: { maxChars: remote },
+        failureLabel: '任务完成通知摘要字数',
+      })
+    }
+  }
+  if (isObject(turnNotify) && Object.hasOwn(turnNotify, 'idleSeconds')) {
+    const local = localPlugins.turnNotifyIdleSeconds
+    const remote = turnNotify.idleSeconds
+    if (!deepEqual(local, remote)) {
+      add('plugin-settings', {
+        id: 'plugin-setting:turn-notify:idleSeconds',
+        kind: 'setting',
+        title: '任务完成通知等待时间',
+        subtitle: '任务完成通知',
+        local: formatSeconds(local),
+        remote: formatSeconds(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.turnNotify,
+        fields: { idleSeconds: remote },
+        failureLabel: '任务完成通知等待时间',
+      })
+    }
+  }
+
+  const marketSettings = pluginSettings['@deepseek-ai/dsh-plugin-market']
+  if (isObject(marketSettings) && Object.hasOwn(marketSettings, 'indexes')) {
+    const local = localPlugins.pluginMarketIndexes
+    const remote = marketSettings.indexes
+    if (!deepEqual(local, remote)) {
+      add('plugin-settings', {
+        id: 'plugin-setting:plugin-market:indexes',
+        kind: 'setting',
+        title: '插件市场索引',
+        subtitle: '实验性插件索引',
+        local: formatIndexes(local),
+        remote: formatIndexes(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(Array.isArray(local), Array.isArray(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.pluginMarket,
+        fields: { indexes: remote },
+        failureLabel: '插件市场索引',
+      })
+    }
+  }
+
+  // Whale widget preferences are normal plugin settings. Only the settings
+  // files are compared; the usage ledger/balance/history stay local.
+  {
+    const repoSize = isObject(whale.size) ? whale.size : undefined
+    const localSize = localDsh.files.whaleSize
+      ? Object.fromEntries(Object.entries(localDsh.files.whaleSize).filter(([key]) => key !== 'updatedAt'))
+      : undefined
+    if (repoSize && !deepEqual(localSize, repoSize)) {
+      add('plugin-settings', {
+        id: 'whale:size',
+        kind: 'setting',
+        title: '鲸鱼挂件外观与音效',
+        subtitle: '余额鲸鱼',
+        local: summarizeWhaleSize(localSize),
+        remote: summarizeWhaleSize(repoSize),
+        severity: severityFor(localSize, repoSize),
+        choiceLabels: presentChoiceLabels(isObject(localSize), isObject(repoSize)),
+      }, { type: 'whale-file', group: 'size', data: repoSize, failureLabel: '鲸鱼挂件外观与音效' })
+    }
+
+    const repoBubble = isObject(whale.bubble) ? whale.bubble : undefined
+    const localBubble = localDsh.files.whaleBubble
+    if (repoBubble && !deepEqual(localBubble, repoBubble)) {
+      add('plugin-settings', {
+        id: 'whale:bubble',
+        kind: 'setting',
+        title: '鲸鱼挂件点击气泡',
+        subtitle: '余额鲸鱼',
+        local: summarizeWhaleBubble(localBubble),
+        remote: summarizeWhaleBubble(repoBubble),
+        severity: severityFor(localBubble, repoBubble),
+        choiceLabels: presentChoiceLabels(isObject(localBubble), isObject(repoBubble)),
+      }, { type: 'whale-file', group: 'bubble', data: repoBubble, failureLabel: '鲸鱼挂件点击气泡' })
+    }
+
+    const repoUsage = isObject(whale.usageSettings) ? whale.usageSettings : undefined
+    const localUsage = isObject(localDsh.files.whaleUsage?.settings) ? localDsh.files.whaleUsage.settings : undefined
+    if (repoUsage && !deepEqual(localUsage, repoUsage)) {
+      add('plugin-settings', {
+        id: 'whale:usage',
+        kind: 'setting',
+        title: '鲸鱼挂件用量提示与事件音效',
+        subtitle: '余额鲸鱼',
+        local: summarizeWhaleUsage(localUsage),
+        remote: summarizeWhaleUsage(repoUsage),
+        severity: severityFor(localUsage, repoUsage),
+        choiceLabels: presentChoiceLabels(isObject(localUsage), isObject(repoUsage)),
+      }, { type: 'whale-file', group: 'usage', data: repoUsage, failureLabel: '鲸鱼挂件用量提示与事件音效' })
+    }
+  }
+
+  // ------------------------------------------------------------ DSH settings
+  if (isObject(dsh.defaultModel)) {
+    const local = localDsh.defaultModel
+    const remote = dsh.defaultModel
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:defaultModel',
+        kind: 'setting',
+        title: '默认模型',
+        local: formatModel(local),
+        remote: formatModel(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(isObject(local), isObject(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.defaultModel,
+        fields: { provider: remote.provider, model: remote.model },
+        failureLabel: '默认模型',
+      })
+    }
+  }
+
+  if (Object.hasOwn(dsh, 'reasoningEffort')) {
+    const local = localDsh.reasoningEffort
+    const remote = dsh.reasoningEffort
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:reasoningEffort',
+        kind: 'setting',
+        title: '默认思考强度',
+        local: formatReasoning(local),
+        remote: formatReasoning(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.defaultModel,
+        fields: { reasoningEffort: remote },
+        failureLabel: '默认思考强度',
+      })
+    }
+  }
+
+  if (Object.hasOwn(dsh, 'transcriptView')) {
+    const local = localDsh.transcriptView
+    const remote = dsh.transcriptView
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:transcriptView',
+        kind: 'setting',
+        title: '工作步骤展示',
+        local: formatTranscript(local),
+        remote: formatTranscript(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.uiChat,
+        fields: { transcriptView: remote },
+        failureLabel: '工作步骤展示',
+      })
+    }
+  }
+
+  if (Object.hasOwn(dsh, 'performanceUsage')) {
+    const local = localDsh.performanceUsage
+    const remote = dsh.performanceUsage
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:performanceUsage',
+        kind: 'setting',
+        title: '性能与用量',
+        local: formatPerformance(local),
+        remote: formatPerformance(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'config-edit',
+        target: DSH_TARGETS.uiChat,
+        fields: { performanceUsage: remote },
+        failureLabel: '性能与用量',
+      })
+    }
+  }
+
+  if (isObject(dsh.subagent)) {
+    if (Object.hasOwn(dsh.subagent, 'enabled')) {
+      const local = localDsh.subagentEnabled
+      const remote = dsh.subagent.enabled
+      if (!deepEqual(local, remote)) {
+        add('dsh', {
+          id: 'dsh:subagentEnabled',
+          kind: 'setting',
+          title: '允许为子代理选择模型',
+          local: formatBool(local),
+          remote: formatBool(remote),
+          severity: severityFor(local, remote),
+          choiceLabels: presentChoiceLabels(typeof local === 'boolean', typeof remote === 'boolean'),
+        }, {
+          type: 'config-edit',
+          target: DSH_TARGETS.subagent,
+          fields: { enabled: remote },
+          failureLabel: '子代理模型选择开关',
+        })
+      }
+    }
+    if (Object.hasOwn(dsh.subagent, 'allowedModels')) {
+      const local = localDsh.subagentModels
+      const remote = dsh.subagent.allowedModels
+      if (!deepEqual(local, remote)) {
+        add('dsh', {
+          id: 'dsh:subagentModels',
+          kind: 'setting',
+          title: '子代理可选模型',
+          local: formatModels(local),
+          remote: formatModels(remote),
+          severity: severityFor(local, remote),
+          choiceLabels: presentChoiceLabels(Array.isArray(local), Array.isArray(remote)),
+        }, {
+          type: 'config-edit',
+          target: DSH_TARGETS.subagent,
+          fields: { allowedModels: remote },
+          failureLabel: '子代理可选模型',
+        })
+      }
+    }
+  }
+
+  if (Object.hasOwn(dsh, 'locale')) {
+    const local = localDsh.locale
+    const remote = dsh.locale
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:locale',
+        kind: 'setting',
+        title: '界面语言',
+        local: formatLocale(local),
+        remote: formatLocale(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'json-merge',
+        file: 'desktop-locale.json',
+        fields: { desktop: remote },
+        notice: '语言更改可能需要刷新页面或重启 DSH 后生效。',
+        failureLabel: '界面语言',
+      })
+    }
+  }
+
+  if (Object.hasOwn(dsh, 'theme')) {
+    const local = localDsh.theme
+    const remote = dsh.theme
+    if (!deepEqual(local, remote)) {
+      add('dsh', {
+        id: 'dsh:theme',
+        kind: 'setting',
+        title: '桌面主题',
+        local: formatDesktopTheme(local),
+        remote: formatDesktopTheme(remote),
+        severity: severityFor(local, remote),
+        choiceLabels: presentChoiceLabels(!isAbsent(local), !isAbsent(remote)),
+      }, {
+        type: 'json-merge',
+        file: 'desktop-theme.json',
+        fields: { desktop: remote },
+        notice: '主题更改可能需要刷新页面或重启 DSH 后生效。',
+        failureLabel: '桌面主题',
+      })
+    }
+  }
+
+  if (isObject(dsh.notifications)) {
+    for (const field of NOTIFICATION_FIELDS) {
+      if (!Object.hasOwn(dsh.notifications, field.key)) continue
+      const local = localDsh.notifications[field.key]
+      const remote = dsh.notifications[field.key]
+      if (!deepEqual(local, remote)) {
+        add('dsh', {
+          id: `dsh:notification:${field.key}`,
+          kind: 'setting',
+          title: field.label,
+          local: formatBool(local),
+          remote: formatBool(remote),
+          severity: severityFor(local, remote),
+          choiceLabels: presentChoiceLabels(typeof local === 'boolean', typeof remote === 'boolean'),
+        }, {
+          type: 'json-merge',
+          file: 'desktop-preferences.json',
+          fields: { [field.key]: remote },
+          failureLabel: field.label,
+        })
+      }
+    }
+  }
+
+  const conflictCount = rows.filter((row) => row.severity === 'conflict').length
+  const status = rows.length === 0 ? 'synced' : conflictCount > 0 ? 'conflict' : 'differences'
+  return { groups, rows, actions, status, conflictCount }
+}
+
+function publicState({ repoUrl, branch, status, message, error, checkedAt, repoGeneratedAt, groups, lastResult }) {
+  return {
+    ok: true,
+    repoUrl,
+    branch,
+    configPath: CONFIG_PATH,
+    status,
+    message,
+    error: error ?? null,
+    checkedAt: checkedAt ?? null,
+    repoGeneratedAt: repoGeneratedAt ?? null,
+    groups: groups ?? [],
+    lastResult: lastResult ?? null,
+  }
+}
+
+function baseState(local, overrides = {}) {
+  return publicState({
+    repoUrl: local.repoUrl,
+    branch: local.branch,
+    status: 'idle',
+    message: '点“检查差异”，看看这台电脑和仓库哪里不一样。',
+    error: null,
+    checkedAt: null,
+    repoGeneratedAt: null,
+    groups: [],
+    lastResult: local.lastResult,
+    ...overrides,
+  })
+}
+
+function initialViewState(local) {
+  if (local.lastResult) {
+    const failed = Number(local.lastResult.failed ?? 0)
+    const unhandled = Number(local.lastResult.unhandled ?? 0)
+    const remaining = failed + unhandled
+    return baseState(local, {
+      status: remaining > 0 ? 'differences' : 'synced',
+      message: remaining > 0
+        ? '上次同步还有未处理或失败的项目，点“检查差异”继续。'
+        : '上次同步已完成；点“检查差异”可再次核对。',
+    })
+  }
+  return baseState(local)
+}
+
+function makeFailure(title, message) {
+  return { title, message }
+}
+
+function managementMessage(code, diagnostic) {
+  const messages = {
+    'incompatible-version': '插件与当前 DSH 版本不兼容',
+    'unsupported-platform': '插件不支持当前平台',
+    'not-found': '找不到插件或版本',
+    'network': '插件源网络无法访问',
+    'build-blocked': '插件安装脚本需要确认，第一版不会自动同意',
+    'unexpected-package': '安装结果和清单不一致，已回滚',
+    'not-bundle': '这个包不是 DSH 插件',
+    'already-installed': '插件已经安装',
+    'invalid-spec': '插件安装地址不合法',
+    'stop-profile': '需要停止当前 profile 才能继续',
+    'bundle-in-use': '插件正在使用中',
+    'not-removable': '这个插件不能移除',
+    'overridden': '设置被更高优先级配置覆盖',
+    'unknown-plugin': '找不到插件',
+  }
+  if (code && messages[code]) return messages[code]
+  if (diagnostic) {
+    const line = String(diagnostic).split(/\r?\n/).map((part) => part.trim()).find(Boolean)
+    if (line) return line.length > 180 ? `${line.slice(0, 180)}…` : line
+  }
+  return '请重试；如果持续失败，请查看 DSH 日志'
+}
+
+function ensureChangeResult(result, label) {
+  if (!result || typeof result !== 'object') {
+    throw new Error(`${label}失败：没有返回结果`)
+  }
+  if (result.error || result.application === 'failed' || result.application === 'overridden' || result.application === 'cancelled') {
+    const code = result.error?.code ?? result.application
+    throw new Error(`${label}失败：${managementMessage(code, result.error?.diagnostic)}`)
+  }
+  return result
+}
+
+async function executeAction(ctx, action) {
+  const notices = []
+  if (action.type === 'plugin-install') {
+    const result = await ctx.pluginManager.installBundle(action.spec, {
+      expected: { name: action.name, version: action.version },
+    })
+    ensureChangeResult(result, `安装「${action.name}」`)
+    if (result.application === 'restart-required') {
+      notices.push('有插件更改需要重启 DSH 后生效，请手动重启。')
+    }
+    return { installed: 1, notices }
+  }
+
+  if (action.type === 'plugin-update') {
+    if (!action.updateKind) {
+      throw new Error('这个插件是本机文件夹安装的，不能在同步里直接更新；请先在插件页移除本机版，再重新同步。')
+    }
+    let updateResult
+    if (action.updateKind === 'registry') {
+      updateResult = await ctx.pluginManager.updateBundle(action.name, action.version, {})
+    } else if (action.updateKind === 'git') {
+      if (!action.spec) throw new Error('这个插件的 Git 来源不完整，不能更新。')
+      updateResult = await ctx.pluginManager.updateBundle(action.name, action.version, { spec: action.spec })
+    } else {
+      throw new Error('这个插件暂不支持在同步里更新，请到插件页手动处理。')
+    }
+    const change = updateResult?.result
+    ensureChangeResult(change, `更新「${action.name}」`)
+    if (change.application === 'restart-required') {
+      notices.push('有插件更改需要重启 DSH 后生效，请手动重启。')
+    }
+    return { updated: 1, notices }
+  }
+
+  if (action.type === 'plugin-enabled') {
+    const result = await ctx.pluginManager.setBundleEnabled(action.name, action.enabled)
+    ensureChangeResult(result, `${action.enabled ? '开启' : '关闭'}「${action.name}」`)
+    if (result.application === 'restart-required') {
+      notices.push('有插件更改需要重启 DSH 后生效，请手动重启。')
+    }
+    return action.enabled ? { enabled: 1, notices } : { disabled: 1, notices }
+  }
+
+  if (action.type === 'config-edit') {
+    let entries
+    try {
+      entries = ctx.configEditor.entries()
+    } catch (error) {
+      throw new Error(`读取本机设置失败：${humanError(error)}`)
+    }
+    const entry = entries.find((candidate) => {
+      const id = String(candidate?.options?.id ?? '')
+      return id === action.target.patchId || id === `include:${action.target.patchId}`
+    }) ?? entries.find((candidate) => String(candidate?.options?.name ?? '') === action.target.packageName)
+    if (!entry) {
+      throw new Error(`找不到要修改的设置项；请确认对应插件已安装并启用。`)
+    }
+    await ctx.configEditor.editRow(entry, (current) => ({ ...current, ...action.fields }))
+    return { notices }
+  }
+
+  if (action.type === 'json-merge') {
+    const file = path.join(dshHome(), action.file)
+    const current = readJsonObject(file) ?? {}
+    writeJsonFile(file, { ...current, ...action.fields })
+    if (action.notice) notices.push(action.notice)
+    return { notices }
+  }
+
+  if (action.type === 'whale-file') {
+    if (action.group === 'size') {
+      writeJsonFile(path.join(dshHome(), '.dshw-size.json'), { ...action.data, updatedAt: new Date().toISOString() })
+    } else if (action.group === 'bubble') {
+      writeJsonFile(path.join(dshHome(), '.dshw-bubble.json'), action.data)
+    } else if (action.group === 'usage') {
+      const file = path.join(dshHome(), '.dshw-usage.json')
+      const current = readJsonObject(file) ?? {}
+      writeJsonFile(file, { ...current, settings: action.data })
+    } else {
+      throw new Error('不支持的鲸鱼设置分组。')
+    }
+    return { notices }
+  }
+
+  throw new Error('不支持的同步操作。')
+}
+
+function profileDirectory(ctx) {
+  if (ctx?.profileContext?.dir) return ctx.profileContext.dir
+  if (process.env.DSH_PROFILE_DIR) return process.env.DSH_PROFILE_DIR
+  try {
+    if (ctx.configEditor.documentPath) return path.dirname(ctx.configEditor.documentPath)
+  } catch {
+    // fall through
+  }
+  return undefined
+}
+
+function createBackup(ctx) {
+  const profileDir = profileDirectory(ctx)
+  const home = dshHome()
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
+  const backupDir = path.join(home, 'backups', BACKUP_DIR_NAME, `${stamp}-${Math.random().toString(36).slice(2, 6)}`)
+  fs.mkdirSync(path.join(backupDir, 'profile'), { recursive: true })
+  fs.mkdirSync(path.join(backupDir, 'home'), { recursive: true })
+  if (!profileDir) throw new Error('找不到当前 profile 目录，无法备份。')
+
+  const profileFiles = ['package.json', 'cordis.patch.yml', 'pnpm-lock.yaml', 'cordis.yml', 'compatibility.json']
+  const homeFiles = [
+    'desktop-preferences.json',
+    'desktop-preferences-extra.json',
+    'desktop-locale.json',
+    'desktop-theme.json',
+    '.dshw-size.json',
+    '.dshw-bubble.json',
+    '.dshw-usage.json',
+    STATE_FILE_NAME,
+  ]
+  for (const file of profileFiles) {
+    const source = path.join(profileDir, file)
+    if (fs.existsSync(source)) fs.copyFileSync(source, path.join(backupDir, 'profile', file))
+  }
+  for (const file of homeFiles) {
+    const source = path.join(home, file)
+    if (fs.existsSync(source)) fs.copyFileSync(source, path.join(backupDir, 'home', file))
+  }
+  return backupDir
+}
+
+function buildSummary({ applied, keptLocal, unhandled, installed, updated, enabled, disabled, failed }) {
+  let text = `已应用 ${applied} 项，本机保留 ${keptLocal} 项，未处理 ${unhandled} 项。`
+  const extras = []
+  if (installed) extras.push(`安装插件 ${installed} 个`)
+  if (updated) extras.push(`更新插件 ${updated} 个`)
+  if (enabled || disabled) extras.push(`开启/关闭插件 ${enabled + disabled} 个`)
+  if (failed) extras.push(`失败 ${failed} 项`)
+  if (extras.length > 0) text += `${extras.join('，')}。`
+  return text
+}
+
+function remainingGroups(plan, localIds, successIds) {
+  const groups = []
+  for (const group of plan.groups) {
+    const rows = group.rows.filter((row) => !localIds.has(row.id) && !successIds.has(row.id))
+    if (rows.length > 0) groups.push({ ...group, rows })
+  }
+  return groups
+}
+
+async function planFromRepository(ctx, repoUrl, branch) {
+  const manifest = await fetchManifest(repoUrl, branch)
+  const [bundles, snapshot] = await Promise.all([
+    ctx.pluginManager.listBundles().then((list) => new Map(list.map((item) => [item.name, item]))),
+    Promise.resolve()
+      .then(() => readConfigSnapshot(ctx)),
+  ])
+  return { manifest, plan: buildPlan(ctx, manifest, bundles, snapshot) }
+}
+
+async function checkRepository(ctx) {
+  const local = readLocalState()
+  const checkedAt = new Date().toISOString()
+  try {
+    const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch)
+    const state = publicState({
+      repoUrl: local.repoUrl,
+      branch: local.branch,
+      status: plan.status,
+      message: plan.rows.length === 0
+        ? '已是最新，没有需要处理的差异。'
+        : `发现 ${plan.rows.length} 项不同；选好后点“应用选择”。`,
+      error: null,
+      checkedAt,
+      repoGeneratedAt: manifest.generatedAt,
+      groups: plan.groups,
+      lastResult: null,
+    })
+    writeLocalState({ ...local, lastResult: null })
+    return state
+  } catch (error) {
+    const message = humanError(error)
+    writeLocalState({ ...local, lastResult: null })
+    return publicState({
+      repoUrl: local.repoUrl,
+      branch: local.branch,
+      status: 'error',
+      message,
+      error: message,
+      checkedAt,
+      repoGeneratedAt: null,
+      groups: [],
+      lastResult: null,
+    })
+  }
+}
+
+async function applyChoices(ctx, rawChoices) {
+  if (!isObject(rawChoices)) throw new Error('没有收到选择内容。')
+  const choices = {}
+  for (const [id, choice] of Object.entries(rawChoices)) {
+    if (choice !== 'local' && choice !== 'remote') throw new Error('选择内容不合法。')
+    choices[id] = choice
+  }
+  if (Object.keys(choices).length === 0) throw new Error('还没有选择任何项。')
+
+  const local = readLocalState()
+  const { manifest, plan } = await planFromRepository(ctx, local.repoUrl, local.branch)
+  const known = new Set(plan.rows.map((row) => row.id))
+  const stale = Object.keys(choices).filter((id) => !known.has(id))
+  if (stale.length > 0) throw new Error('差异已经变化，请重新检查后再应用。')
+
+  const chosenRows = plan.rows.filter((row) => Object.hasOwn(choices, row.id))
+  const remoteRows = chosenRows.filter((row) => choices[row.id] === 'remote')
+  const localRows = chosenRows.filter((row) => choices[row.id] === 'local')
+  const unhandled = plan.rows.length - chosenRows.length
+  const localIds = new Set(localRows.map((row) => row.id))
+
+  let backupDir = null
+  if (remoteRows.length > 0) {
+    try {
+      backupDir = createBackup(ctx)
+    } catch (error) {
+      throw new Error(`自动备份失败，已取消本次应用：${humanError(error)}`)
+    }
+  }
+
+  const failures = []
+  const notices = []
+  const successIds = new Set()
+  const counts = {
+    applied: 0,
+    installed: 0,
+    updated: 0,
+    enabled: 0,
+    disabled: 0,
+    failed: 0,
+  }
+
+  if (backupDir) notices.push('应用前已自动备份当前配置。')
+
+  for (const row of remoteRows) {
+    try {
+      const effects = await executeAction(ctx, plan.actions.get(row.id))
+      successIds.add(row.id)
+      counts.applied += 1
+      counts.installed += effects.installed ?? 0
+      counts.updated += effects.updated ?? 0
+      counts.enabled += effects.enabled ?? 0
+      counts.disabled += effects.disabled ?? 0
+      for (const notice of effects.notices ?? []) notices.push(notice)
+    } catch (error) {
+      counts.failed += 1
+      failures.push(makeFailure(row.title, humanError(error)))
+      console.warn(`[dsh-config-sync] ${row.title}: ${humanError(error)}`)
+    }
+  }
+
+  const result = {
+    summary: buildSummary({
+      applied: counts.applied,
+      keptLocal: localRows.length,
+      unhandled,
+      installed: counts.installed,
+      updated: counts.updated,
+      enabled: counts.enabled,
+      disabled: counts.disabled,
+      failed: counts.failed,
+    }),
+    applied: counts.applied,
+    keptLocal: localRows.length,
+    unhandled,
+    installed: counts.installed,
+    updated: counts.updated,
+    enabled: counts.enabled,
+    disabled: counts.disabled,
+    failed: counts.failed,
+    failures,
+    notices: [...new Set(notices)],
+  }
+
+  let afterPlan = null
+  try {
+    const bundles = await ctx.pluginManager.listBundles()
+    const snapshot = readConfigSnapshot(ctx)
+    afterPlan = buildPlan(ctx, manifest, new Map(bundles.map((item) => [item.name, item])), snapshot)
+  } catch (error) {
+    console.warn(`[dsh-config-sync] refresh after apply failed: ${humanError(error)}`)
+  }
+
+  let groups = []
+  let status = 'synced'
+  let message = '同步完成。'
+  if (afterPlan) {
+    groups = remainingGroups(afterPlan, localIds, successIds)
+    const remaining = groups.reduce((sum, group) => sum + group.rows.length, 0)
+    if (remaining > 0) {
+      status = groups.some((group) => group.rows.some((row) => row.severity === 'conflict')) ? 'conflict' : 'differences'
+      message = `还有 ${remaining} 项差异；可以继续检查。`
+    }
+  } else {
+    status = 'differences'
+    message = '结果已记录，但重新读取本机状态失败；请点“检查差异”再次核对。'
+  }
+
+  writeLocalState({
+    ...local,
+    lastResult: result,
+    lastBackup: backupDir ?? local.lastBackup,
+  })
+
+  const state = publicState({
+    repoUrl: local.repoUrl,
+    branch: local.branch,
+    status,
+    message,
+    error: null,
+    checkedAt: new Date().toISOString(),
+    repoGeneratedAt: manifest.generatedAt,
+    groups,
+    lastResult: result,
+  })
+  return { ok: true, result, state }
+}
+
+function isLoopbackHostname(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
+  if (host === 'localhost' || host.endsWith('.localhost')) return true
+  if (host === '::1' || host === '0:0:0:0:0:0:0:1') return true
+  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
+}
+
+function allowedRequest(ctx, req) {
+  try {
+    const headers = req.headers || {}
+    const host = String(headers.host || '')
+    if (!host) return false
+    const site = String(headers['sec-fetch-site'] || '').toLowerCase()
+    if (site === 'cross-site') return false
+    const origin = headers.origin
+    if (origin !== undefined && origin !== '') {
+      if (origin === 'null') return false
+      let originUrl
+      try {
+        originUrl = new URL(origin)
+      } catch {
+        return false
+      }
+      if (originUrl.host.toLowerCase() !== host.toLowerCase()) return false
+    }
+    let hostname = ''
+    try {
+      hostname = new URL(`http://${host}`).hostname
+    } catch {
+      return false
+    }
+    if (isLoopbackHostname(hostname)) return true
+    const conn = ctx.get('connection')
+    if (conn && typeof conn.admit === 'function') {
+      try {
+        const admission = conn.admit({ headers, method: req.method, url: req.url })
+        return !!(admission && admission.peer)
+      } catch {
+        return false
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+function readRequestBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (chunk) => {
+      size += chunk.length
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('请求内容太大。'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      const text = Buffer.concat(chunks).toString('utf8').trim()
+      if (!text) {
+        resolve({})
+        return
+      }
+      try {
+        resolve(JSON.parse(text))
+      } catch {
+        reject(new Error('请求内容不是有效 JSON。'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+function sendJson(res, statusCode, payload) {
+  try {
+    const body = JSON.stringify(payload)
+    res.writeHead(statusCode, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'content-length': Buffer.byteLength(body),
+    })
+    res.end(body)
+  } catch {
+    try {
+      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
+      res.end('internal error')
+    } catch {
+      // The socket may already be closed.
+    }
+  }
+}
+
+function requireMethod(req, res, method) {
+  if (req.method === method) return true
+  sendJson(res, 405, { ok: false, error: `只支持 ${method} 请求。` })
+  return false
+}
+
+export function apply(ctx, config = {}) {
+  void config
+  let applying = false
+
+  const guard = (handler) => async (req, res) => {
+    try {
+      if (!allowedRequest(ctx, req)) {
+        sendJson(res, 403, { ok: false, error: '这个请求不是来自本机 DSH 页面。' })
+        return
+      }
+      await handler(req, res)
+    } catch (error) {
+      console.warn(`[dsh-config-sync] request failed: ${humanError(error)}`)
+      sendJson(res, 500, { ok: false, error: humanError(error) })
+    }
+  }
+
+  const stateHandler = guard(async (req, res) => {
+    if (!requireMethod(req, res, 'GET')) return
+    sendJson(res, 200, initialViewState(readLocalState()))
+  })
+
+  const checkHandler = guard(async (req, res) => {
+    if (!requireMethod(req, res, 'POST')) return
+    await readRequestBody(req).catch(() => ({}))
+    sendJson(res, 200, await checkRepository(ctx))
+  })
+
+  const applyHandler = guard(async (req, res) => {
+    if (!requireMethod(req, res, 'POST')) return
+    if (applying) {
+      sendJson(res, 409, { ok: false, error: '上一次应用还没有完成，请稍等。' })
+      return
+    }
+    applying = true
+    try {
+      const body = await readRequestBody(req)
+      const result = await applyChoices(ctx, body?.choices)
+      sendJson(res, 200, result)
+    } catch (error) {
+      sendJson(res, 200, { ok: false, error: humanError(error) })
+    } finally {
+      applying = false
+    }
+  })
+
+  const settingsHandler = guard(async (req, res) => {
+    if (!requireMethod(req, res, 'POST')) return
+    try {
+      const body = await readRequestBody(req)
+      const repoUrl = normalizeRepoUrl(body?.repoUrl).url
+      const branch = normalizeBranch(body?.branch)
+      const next = { ...readLocalState(), repoUrl, branch, lastResult: null }
+      writeLocalState(next)
+      sendJson(res, 200, { ok: true, state: baseState(next) })
+    } catch (error) {
+      sendJson(res, 200, { ok: false, error: humanError(error) })
+    }
+  })
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${ROUTE_BASE}/state`,
+    auth: 'anonymous',
+    handler: stateHandler,
+  }), 'dsh-config-sync: state route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${ROUTE_BASE}/check`,
+    auth: 'anonymous',
+    handler: checkHandler,
+  }), 'dsh-config-sync: check route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${ROUTE_BASE}/apply`,
+    auth: 'anonymous',
+    handler: applyHandler,
+  }), 'dsh-config-sync: apply route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${ROUTE_BASE}/settings`,
+    auth: 'anonymous',
+    handler: settingsHandler,
+  }), 'dsh-config-sync: settings route')
+}

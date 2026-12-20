@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Personal config sync",
+    "description": "Compare this computer with your public config repository and restore plugins and settings. The first version only reads the repository and never installs, overwrites, or restarts silently.",
+    "detail": "docs/DETAIL.md"
+  }
+}
