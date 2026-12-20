@@ -620,15 +620,6 @@ function schemaObjectDefaults(schema) {
   for (const [field, fieldSchema] of Object.entries(schema.dict)) {
     if (isObject(fieldSchema?.meta) && Object.hasOwn(fieldSchema.meta, 'default')) {
       defaults[field] = fieldSchema.meta.default
-      continue
-    }
-    if (typeof fieldSchema === 'function') {
-      try {
-        const value = fieldSchema(undefined)
-        if (value !== undefined) defaults[field] = value
-      } catch {
-        // Fields without a usable default stay absent.
-      }
     }
   }
   return defaults
