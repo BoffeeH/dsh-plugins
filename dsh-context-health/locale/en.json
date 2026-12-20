@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context health alert",
+    "description": "Shows the session's context health and a 0–100 health score under the composer: Healthy (80–100), Watch (60–79), Alert (26–59), New session (≤25); Not rated when readings are incomplete. Open it for the used percentage, “used / window”, conversation messages and their share of the window, the full-width occupancy bar and a handoff button that only inserts and never sends automatically. Risk adds segment occupancy (20%–69.3% → 0–15), peak overflow (69.3%–100% → 0–60), whole-span compactions (0/1/2/3/4/5 rounds → 0/15/30/63/120/140, +20 per extra round) and removed old tool outputs (0/1–9/10–24/25 or more → 0/8/16/25). Health = 100 × exp(−(risk/60)^(5/3)), one global exponential curve with no hard floor. Rounds 1–2 stay light; 2 rounds + high fill becomes Alert; 3 rounds low fill is Alert and high fill is New session; 4 rounds always means New session below 5; segment occupancy is kept locally. Failed compactions never count; the whole DSH session log is covered, including inherited content. The occupancy percentage is off by default and can be enabled in the plugin's settings. It calls no model, makes no network request, and never reads or modifies message content."
+  }
+}

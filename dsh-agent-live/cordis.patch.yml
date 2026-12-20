@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-agent-live
+      name: '@local/dsh-agent-live'

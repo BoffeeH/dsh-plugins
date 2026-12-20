@@ -1,0 +1,3000 @@
+{
+  "generated_at": "2026-12-19T10:17:09+08:00",
+  "task": "task-43 / v0.9.2（最终用户验收）：用户停止迭代；仅 Minato 恢复四代目火影时期（白披风，v1，sha e46d8b96…）；其余 15 张按用户确认保留；guy 未动。",
+  "source_primary": "MyAnimeList character pages and cdn.myanimelist.net images; 佩恩/带土/死门凯部分取自可访问的百度/新浪图源（逐条记录来源与原图 URL）；TV Tokyo 官方角色页用于带土造型核对与成年凯备选。",
+  "license_note": "图片版权归原作/制作方及各权利人所有；此处仅按用户要求用于本地个人插件头像。",
+  "processing": "Square top-biased crop from MAL character portrait (225x350, Tsunade 450x700), Lanczos upscale to 512x512, mild unsharp mask, JPEG q90. No stretching.",
+  "success": 17,
+  "previous_success": 16,
+  "initial_success": 13,
+  "failed": [],
+  "updated_at": "2026-12-19T19:40:00+08:00",
+  "update_note": "2026-12-19 task-41/42 完成：佐助脸放大到 50.0%×63.0%（鸣人 54.5%×63.5%，高度对齐；A_x 49.9，无补边）；雏田由全新独立审查员小樱（sakura）专项审查：旧版双眼中心 53.8%（偏右 +3.8%/19.6px）→ 按建议改裁 (448,0,778,330) 后双眼中心 50.04%、左右眼到边 153.2/152.8px（差 0.4px）、鼻 49.4/口 49.2/下巴 50.6/头 50.8，全部 ≤±1.9%、核心 ≤0.8%；上下略下移 0.9–2.5%；无模糊补边。鼬总表放行（16 张合格 + 柱间用户例外）。",
+  "latest_update_note": "用户最终验收（2026-12-19）：本次停止迭代；仅 Minato 恢复四代目火影时期（白披风，archive/fire-v1-task43/minato.jpg，sha e46d8b963460…）；其余 15 张按用户确认保留；guy 未动。 交付时自评/审查记录（P0 4：minato_00/kakashi_00/orochimaru_01/itachi；P1 12）保留在 sources.md/preview/metrics 仅供参考，不再迭代。",
+  "backups": [
+    {
+      "id": "naruto",
+      "file": "naruto-young.jpg",
+      "replaced_by": "naruto.jpg",
+      "name_zh": "少年鸣人",
+      "name_en": "Naruto Uzumaki (young)",
+      "source_page": "https://myanimelist.net/character/17/Naruto_Uzumaki",
+      "source_image": "https://cdn.myanimelist.net/images/characters/2/284121.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "5d67a5b1eecbac4434e963b78e06643fca423ceaa29a251493df091db710903b",
+      "note": "原 naruto.jpg 逐字节备份，来源与首版一致；需要少年鸣人时复制回 naruto.jpg 即可。"
+    },
+    {
+      "id": "sasuke",
+      "file": "sasuke-young.jpg",
+      "replaced_by": "sasuke.jpg",
+      "name_zh": "少年佐助",
+      "name_en": "Sasuke Uchiha (young)",
+      "source_page": "https://myanimelist.net/character/13/Sasuke_Uchiha",
+      "source_image": "https://cdn.myanimelist.net/images/characters/9/131317.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "fe1db1eb3af8f3cfa3f160eeeedcf549e42c9e5dbbda439a0003f903b399f0d3",
+      "note": "原 sasuke.jpg 逐字节备份，来源与首版一致；需要少年佐助时复制回 sasuke.jpg 即可。"
+    },
+    {
+      "id": "shikamaru",
+      "file": "shikamaru-young.jpg",
+      "replaced_by": "shikamaru.jpg",
+      "name_zh": "少年鹿丸",
+      "name_en": "Shikamaru Nara (young)",
+      "source_page": "https://myanimelist.net/character/2007/Shikamaru_Nara",
+      "source_image": "https://cdn.myanimelist.net/images/characters/3/131315.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "08d48de970e9e7095b3136acb7ed2f0b15fcc44bf46e6995aaf8f8c082e26537",
+      "note": "本轮替换前少年鹿丸逐字节备份；不活跃，不进 CHARACTERS。"
+    },
+    {
+      "id": "sakura",
+      "file": "sakura-young.jpg",
+      "replaced_by": "sakura.jpg",
+      "name_zh": "少年小樱",
+      "name_en": "Sakura Haruno (young)",
+      "source_page": "https://myanimelist.net/character/145/Sakura_Haruno",
+      "source_image": "https://cdn.myanimelist.net/images/characters/9/69275.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "73515311e264f8d93e791ed4b5d2808227a7dda70fa832842850c21c9eddedf6",
+      "note": "本轮替换前少年小樱逐字节备份；不活跃，不进 CHARACTERS。"
+    },
+    {
+      "id": "hinata",
+      "file": "hinata-young.jpg",
+      "replaced_by": "hinata.jpg",
+      "name_zh": "少年雏田",
+      "name_en": "Hinata Hyuuga (young)",
+      "source_page": "https://myanimelist.net/character/1555/Hinata_Hyuuga",
+      "source_image": "https://cdn.myanimelist.net/images/characters/6/278736.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "2c2afc5441cdd9cdccc8c4fcca168999b2566b80b0b7a4507ca29148e480ad14",
+      "note": "本轮替换前少年雏田逐字节备份；不活跃，不进 CHARACTERS。"
+    },
+    {
+      "id": "obito-young",
+      "file": "archive/obito-young.jpg",
+      "replaced_by": "obito.jpg",
+      "name_zh": "带土（少年）",
+      "name_en": "Obito Uchiha (young)",
+      "source_page": "https://myanimelist.net/character/2910/Obito_Uchiha",
+      "source_image": "https://cdn.myanimelist.net/images/characters/8/70596.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "sha256": "db4330658a09dcb48587d9e8a66efe6d3ea2f079d35891db78e81b744a548b8d",
+      "note": "旧少年带土（护目镜）；task-17 归档，不活跃"
+    },
+    {
+      "id": "pain-pre-task17",
+      "file": "archive/pain-pre-task17.jpg",
+      "replaced_by": "pain.jpg",
+      "name_zh": "天道佩恩（旧紧裁）",
+      "name_en": "Tendo Pain (old tight crop)",
+      "source_page": "https://myanimelist.net/character/3180/Pain",
+      "source_image": "https://cdn.myanimelist.net/images/characters/8/73473.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        0,
+        225,
+        225
+      ],
+      "sha256": "3889743957afb99b6eb6b9fabf3b82dd37dc1ab6da5aea0fff688c1f57737de0",
+      "note": "旧佩恩头像；task-17 归档，不活跃"
+    },
+    {
+      "id": "hinata-boruto",
+      "file": "archive/hinata-boruto.jpg",
+      "replaced_by": "hinata.jpg",
+      "name_zh": "雏田（博人传成年，旧裁切）",
+      "name_en": "Hinata (Boruto adult, old crop)",
+      "source_page": "https://latam.ign.com/boruto/63521/naruto-hinata-tendra-una-nueva-apariencia-en-boruto",
+      "source_image": "https://sm.ign.com/t/ign_latam/screenshot/default/hinata-2_wstf.1200.jpg",
+      "raw_size": [
+        1200,
+        675
+      ],
+      "crop_box": [
+        350,
+        0,
+        950,
+        600
+      ],
+      "sha256": "4e0c7ffb3d9a6059a81ddc9047c65a9b2d1c73bd6e9054a9114893a4febac798",
+      "note": "旧雏田头像；task-17 归档，不活跃"
+    },
+    {
+      "id": "tsunade-pre-task17",
+      "file": "archive/tsunade-pre-task17.jpg",
+      "replaced_by": "tsunade.jpg",
+      "name_zh": "纲手（旧裁切）",
+      "name_en": "Tsunade (old crop)",
+      "source_page": "https://myanimelist.net/character/2767/Tsunade",
+      "source_image": "https://cdn.myanimelist.net/images/characters/12/523646.jpg",
+      "raw_size": [
+        450,
+        700
+      ],
+      "crop_box": [
+        0,
+        38,
+        450,
+        488
+      ],
+      "sha256": "42108385dc8f36781ec9dc79f77bd7df946bb8a5788d89f6f634c9a69ff8ddf3",
+      "note": "旧纲手头像；task-17 归档，不活跃"
+    },
+    {
+      "id": "obito-unmasked-alt",
+      "file": "archive/obito-unmasked-alt.jpg",
+      "replaced_by": null,
+      "name_zh": "带土（破面露脸备选，不接入）",
+      "name_en": "Obito (unmasked alternative, inactive)",
+      "source_page": "https://myanimelist.net/character/2910/Obito_Uchiha/pictures",
+      "source_image": "https://cdn.myanimelist.net/images/characters/14/337810.jpg",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        10,
+        225,
+        235
+      ],
+      "sha256": "19759e21a784082777d2328c93f7c4ffc0d4a390ddd116817e63940f61d4622d",
+      "note": "破面露脸备选；不接入活跃头像。若用户想要露脸版可切换。"
+    },
+    {
+      "id": "tsunade-pre-headroom",
+      "file": "archive/tsunade-pre-headroom.jpg",
+      "replaced_by": "tsunade.jpg",
+      "name_zh": "纲手（居中未加余量）",
+      "name_en": "Tsunade (centered, pre-headroom)",
+      "sha256": "c98e40dd2f6fda43886a2d00031924c45cbe7a998b9ddb91cac5df3b3fc13523",
+      "note": "task-19 P1 前中间版；不活跃"
+    },
+    {
+      "id": "tobirama-pre-headroom",
+      "file": "archive/tobirama-pre-headroom.jpg",
+      "replaced_by": "tobirama.jpg",
+      "name_zh": "千手扉间（未加余量）",
+      "name_en": "Tobirama (pre-headroom)",
+      "sha256": "583cf02ce494a593e3508c2228b680c0729c367c7839a7a472978bd36008117a",
+      "note": "task-19 P1 前中间版；不活跃"
+    },
+    {
+      "id": "obito-white-mask",
+      "file": "archive/obito-white-mask.jpg",
+      "replaced_by": "obito.jpg",
+      "name_zh": "带土（白面具版）",
+      "name_en": "Obito (white mask)",
+      "source_page": "百度图库缓存/360 图搜",
+      "source_image": "https://b0.bdstatic.com/3e866329012afaab4b0e8d129994f50f.jpg",
+      "raw_size": [
+        1080,
+        1080
+      ],
+      "crop_box": [
+        40,
+        0,
+        1040,
+        1000
+      ],
+      "sha256": "0d7c215b83555e22b3b1c5edc649c8cfc49316c3c869a914095b332a76a9e3eb",
+      "note": "旧白面具活跃版；用户改要破面露脸后归档，不活跃"
+    },
+    {
+      "id": "hinata-boruto-padded",
+      "file": "archive/hinata-boruto-padded.jpg",
+      "replaced_by": "hinata.jpg",
+      "name_zh": "雏田（博人传成年，仅加顶余量版）",
+      "name_en": "Hinata (Boruto adult, padded only)",
+      "sha256": "650c78a68619a8b013196e8a996ecd6efc5f3e71e889bec478ce785f83df5b2a",
+      "note": "仅加 5% 顶余量但脸仍偏左上；已被脸部裁切版替换，不活跃"
+    },
+    {
+      "id": "orochimaru-pre-task20",
+      "file": "archive/orochimaru-pre-task20.jpg",
+      "replaced_by": "orochimaru.jpg",
+      "name_zh": "大蛇丸（旧居中前）",
+      "name_en": "Orochimaru (before recenter)",
+      "sha256": "05ed816ba4ce350846847b5f2bdc73c686f3dd5de0a7b4d12884027c04e05527",
+      "note": "旧版脸偏右；已被居中版替换，不活跃"
+    },
+    {
+      "id": "sasuke-pre-task20",
+      "file": "archive/sasuke-pre-task20.jpg",
+      "replaced_by": "sasuke.jpg",
+      "name_zh": "佐助（旧居中前）",
+      "name_en": "Sasuke (before recenter)",
+      "sha256": "82077454135ca058a855726659297f57b9980a703c3be01e8f0137f2cab01325",
+      "note": "旧版脸偏右约 10%；已被居中版替换，不活跃"
+    },
+    {
+      "id": "fire-pre-task36-naruto",
+      "file": "archive/fire-pre-task36/naruto.jpg",
+      "replaced_by": "naruto.jpg",
+      "sha256": "db45663e27c806be25f9db125f5ad2740d48fc5e8f50d1531ec58d1bfddfb917",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-shikamaru",
+      "file": "archive/fire-pre-task36/shikamaru.jpg",
+      "replaced_by": "shikamaru.jpg",
+      "sha256": "200bb84f36ca3925bda5bca5901232b00fe1cc1f6fe25c5177a1c75ebaefd309",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-minato",
+      "file": "archive/fire-pre-task36/minato.jpg",
+      "replaced_by": "minato.jpg",
+      "sha256": "257aac9e5815546b7b89e68aa4dfd4610d76a5923ca8729b6f1c377181c317ca",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-sasuke",
+      "file": "archive/fire-pre-task36/sasuke.jpg",
+      "replaced_by": "sasuke.jpg",
+      "sha256": "d5531c53cacdbeb1c166b83c6c77d27108b8bfcad642e1a684953280228eab08",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-kakashi",
+      "file": "archive/fire-pre-task36/kakashi.jpg",
+      "replaced_by": "kakashi.jpg",
+      "sha256": "8fa8f09dcfd7db2a3f306226ed9a45b2dfb8113d36a86f4745f94a13b83421e6",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-sakura",
+      "file": "archive/fire-pre-task36/sakura.jpg",
+      "replaced_by": "sakura.jpg",
+      "sha256": "3d42084920074a3678d076b6063b540e27458d02e5d44f8f05be0ef868b55ff5",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-obito",
+      "file": "archive/fire-pre-task36/obito.jpg",
+      "replaced_by": "obito.jpg",
+      "sha256": "9cfc65e18ed8a8771908c57beb04097fee9cdeff3ddd86abfb903b2f0bde87c7",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-madara",
+      "file": "archive/fire-pre-task36/madara.jpg",
+      "replaced_by": "madara.jpg",
+      "sha256": "3a417a4dec0c5d0080924919ff50b117bbaa07bfc5bd8bf76880c5aa54a3de51",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-hashirama",
+      "file": "archive/fire-pre-task36/hashirama.jpg",
+      "replaced_by": "hashirama.jpg",
+      "sha256": "818677cd5154601f50429628de7f91acd5fb5f9c767df7e4397eef9a5390314f",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-tobirama",
+      "file": "archive/fire-pre-task36/tobirama.jpg",
+      "replaced_by": "tobirama.jpg",
+      "sha256": "5a56597ba853ff1d102216a98c4cc680be7ead5c9137cab4dfb809c14b4c29e3",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-tsunade",
+      "file": "archive/fire-pre-task36/tsunade.jpg",
+      "replaced_by": "tsunade.jpg",
+      "sha256": "85dede2d55d8cbef7c20f2a29b2da921fe58b88ccceeb4d4cbd3dc293afa190d",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-jiraiya",
+      "file": "archive/fire-pre-task36/jiraiya.jpg",
+      "replaced_by": "jiraiya.jpg",
+      "sha256": "c16e34f0027320aa8d9244ae62e69b06a09877178a420ecc27a3073e1282bf78",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-itachi",
+      "file": "archive/fire-pre-task36/itachi.jpg",
+      "replaced_by": "itachi.jpg",
+      "sha256": "eb21d643983a9cb0d56d39a611095e0ab008630f78cef555e6ef6fa4e749aa7d",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-orochimaru",
+      "file": "archive/fire-pre-task36/orochimaru.jpg",
+      "replaced_by": "orochimaru.jpg",
+      "sha256": "285cd981696fd88c12a9d63ba0a7e8ae19ade5f012eb9277858a6df9903de8a2",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-pain",
+      "file": "archive/fire-pre-task36/pain.jpg",
+      "replaced_by": "pain.jpg",
+      "sha256": "706039c04e041ba86d0d36ae6505ac26d79c5d8dc1a03fe4d3c81c31dead4171",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36-hinata",
+      "file": "archive/fire-pre-task36/hinata.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "a6da5e244923a8a472a80bdd0dd435eb95ad4499cd006f2d206443acb77f6820",
+      "note": "task-36 重新居中前的火影头像；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-naruto",
+      "file": "archive/fire-pre-task36b/naruto.jpg",
+      "replaced_by": "naruto.jpg",
+      "sha256": "8c3f46df812978cb8e4d202f31bd279f4d40d7ff76a85b96b6415c5e761500ae",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-minato",
+      "file": "archive/fire-pre-task36b/minato.jpg",
+      "replaced_by": "minato.jpg",
+      "sha256": "b95064036838a36983da85808be69bca7d9d8a668ca29faa8c7ed729bceac6fb",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-pain",
+      "file": "archive/fire-pre-task36b/pain.jpg",
+      "replaced_by": "pain.jpg",
+      "sha256": "453c3cbbee38e06754cc5b10dbae45c0c91b6e05fc6079eafdddfa23afc23528",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-tsunade",
+      "file": "archive/fire-pre-task36b/tsunade.jpg",
+      "replaced_by": "tsunade.jpg",
+      "sha256": "d58b126bbcbf17564b0c453b6486ee4c62eabfc1776bb91e2b51821a29620ee1",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-hashirama",
+      "file": "archive/fire-pre-task36b/hashirama.jpg",
+      "replaced_by": "hashirama.jpg",
+      "sha256": "4dfafdfc5b3ddc4ca57ea795a52f642592831e4ee1c4d6828e1c9bd0ac17feeb",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-hinata",
+      "file": "archive/fire-pre-task36b/hinata.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "ebf9ac765f8d0886e6060f98ab99025b903894582f860e94bab7d5ed11a3de82",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task36b-orochimaru",
+      "file": "archive/fire-pre-task36b/orochimaru.jpg",
+      "replaced_by": "orochimaru.jpg",
+      "sha256": "5398751b59d797f5bac2175c89094a8ce6685e1e7fe6e4a163767e447061f58d",
+      "note": "task-36b 修正前的中间版；不活跃"
+    },
+    {
+      "id": "fire-pre-task37-orochimaru",
+      "file": "archive/fire-pre-task37/orochimaru.jpg",
+      "replaced_by": "orochimaru.jpg",
+      "sha256": "3bb95f4c14a4b23e1060bbb861d9dc36c6330f28cb4ecfe7b06730bf046c520f",
+      "note": "task-37 微调前的 task-36b 版；不活跃"
+    },
+    {
+      "id": "fire-pre-task37-hinata",
+      "file": "archive/fire-pre-task37/hinata.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "2eda878ebf58b8a2410ac8dc8106fb97468b5a9224d17ba1ed6061d3d08feb80",
+      "note": "task-37 微调前的 task-36b 版；不活跃"
+    },
+    {
+      "id": "fire-pre-task37-itachi",
+      "file": "archive/fire-pre-task37/itachi.jpg",
+      "replaced_by": "itachi.jpg",
+      "sha256": "fb1c4726f3d694b99b5918cf291b089851f691600de26fce20369d78164de3f3",
+      "note": "task-37 微调前的 task-36b 版；不活跃"
+    },
+    {
+      "id": "fire-pre-task37-sasuke",
+      "file": "archive/fire-pre-task37/sasuke.jpg",
+      "replaced_by": "sasuke.jpg",
+      "sha256": "94bb1a7a25e9448c2f3643cdcbee39d570e222c3ae888993ab8d0edec44d292e",
+      "note": "task-37 微调前的 task-36b 版；不活跃"
+    },
+    {
+      "id": "fire-pre-task38-itachi-shrunk",
+      "file": "archive/fire-pre-task38/itachi-shrunk.jpg",
+      "replaced_by": "itachi.jpg",
+      "sha256": "91755b1654e455c9780b88f757112b44efc9130593dc20a2c2fd4700f03a3f80",
+      "note": "task-37 缩小版鼬；用户要求回调原版后归档"
+    },
+    {
+      "id": "fire-pre-task40-hinata",
+      "file": "archive/fire-pre-task40/hinata.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "9dabe0b98c16aa518bce4d9e505e12c42e6fd538774b4505ab95d4d650cdf485",
+      "note": "task-40 去马赛克前的模糊补边版；不活跃"
+    },
+    {
+      "id": "fire-pre-task40-orochimaru",
+      "file": "archive/fire-pre-task40/orochimaru.jpg",
+      "replaced_by": "orochimaru.jpg",
+      "sha256": "3133de897bf55d4e9e12667e91ba60703125c128f05307066c2951af03be6a7d",
+      "note": "task-40 去马赛克前的模糊补边版；不活跃"
+    },
+    {
+      "id": "fire-pre-task40-sasuke",
+      "file": "archive/fire-pre-task40/sasuke.jpg",
+      "replaced_by": "sasuke.jpg",
+      "sha256": "5b8710c6eea50fbef7af6f1815d0b1dc88c876ab546c91c84adb0f2656ce00b3",
+      "note": "task-40 去马赛克前的模糊补边版；不活跃"
+    },
+    {
+      "id": "fire-pre-task39-hashirama-blur",
+      "file": "archive/fire-pre-task39/hashirama-blur.jpg",
+      "replaced_by": "hashirama.jpg",
+      "sha256": "3b1e6fad383f484841d2ca2d4e4a7a326644fd26bae494b322c83ee5a595485f",
+      "note": "task-40 柱间回调前（36b 缩小+模糊补边版）；不活跃"
+    },
+    {
+      "id": "fire-pre-task40b-hinata",
+      "file": "archive/fire-pre-task40b/hinata.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "85c19ba6e9b28a301b23245ef852a78fd189b13227e37454ca909a87a6cff6bc",
+      "note": "task-40 首轮干净裁切；按鼬复审微调后归档"
+    },
+    {
+      "id": "fire-pre-task40b-sasuke",
+      "file": "archive/fire-pre-task40b/sasuke.jpg",
+      "replaced_by": "sasuke.jpg",
+      "sha256": "eb0add58ed6039063f688b5b8733c3cb3eaed9ecb933efd7dcb5494cf5781032",
+      "note": "task-40 首轮干净裁切；按鼬复审微调后归档"
+    },
+    {
+      "id": "fire-pre-task41-sasuke-small",
+      "file": "archive/fire-pre-task41/sasuke-small.jpg",
+      "replaced_by": "sasuke.jpg",
+      "sha256": "ac97609178abec855c5772ebe19ecb33119601a099852cc36f7f925635df59dc",
+      "note": "task-40b 佐助小脸版；用户要求放大后归档"
+    },
+    {
+      "id": "fire-pre-task42-hinata-right",
+      "file": "archive/fire-pre-task42/hinata-right+3.8.jpg",
+      "replaced_by": "hinata.jpg",
+      "sha256": "5b98f160ed800f464fcc0defb613ca938b832759a31e430e79bae90c505a1c6b",
+      "note": "task-40b 雏田（双眼中心 53.8% 偏右）；按小樱审计重裁后归档"
+    },
+    {
+      "dir": "archive/fire-pre-task43",
+      "count": 17,
+      "created_at": "2026-12-19T18:30:00+08:00",
+      "note": "task-43 前原始 17 张（含 guy 副本，guy 未替换）"
+    },
+    {
+      "dir": "archive/fire-v1-task43",
+      "count": 16,
+      "created_at": "2026-12-19T18:42:00+08:00",
+      "note": "task-43 v1（18:30 落盘）16 张，已被 v2/v3 替换"
+    }
+  ],
+  "alternative_sources_considered": [
+    {
+      "site": "TV Tokyo BORUTO official character page",
+      "page": "https://www.tv-tokyo.co.jp/anime/boruto/chara/",
+      "images": {
+        "adult_naruto": "https://www.tv-tokyo.co.jp/anime/boruto/images/sp/chara/img_chara07.png",
+        "adult_sasuke": "https://www.tv-tokyo.co.jp/anime/boruto/images/sp/chara/img_chara17.png",
+        "boruto": "https://www.tv-tokyo.co.jp/anime/boruto/images/sp/chara/img_chara01.png"
+      },
+      "detail": "白底全身立绘，625x610，脸宽仅约 55-75px；角色与时期 100% 准确，但裁成 512x512 头像需放大约 5-7 倍，清晰度低于 MAL 近景图；且官方成年鸣人为橙黑装、无火影披风。故仅用于身份/造型交叉核对，未用于头像成品。",
+      "verification": "官方页成年鸣人=橙黑装、成年佐助=黑披风高领、博人=护额+黑/粉领外套，与所选 MAL 图一致。"
+    }
+  ],
+  "update_history": [
+    {
+      "updated_at": "2026-12-19T10:43:16+08:00",
+      "action": "replace + add",
+      "reason": "用户要求主代理改为《博人传》时期七代目火影鸣人、佐助改为博人传成年佐助，并新增博人（备选木叶丸）",
+      "files_replaced": {
+        "naruto.jpg": "adult 7th Hokage Naruto (MAL image 573443)",
+        "sasuke.jpg": "adult Boruto-era Sasuke (MAL image 572816)"
+      },
+      "files_added": {
+        "boruto.jpg": "Boruto Uzumaki (MAL image 501780)",
+        "konohamaru.jpg": "adult Konohamaru Sarutobi (MAL image 334391)"
+      },
+      "backups_created": [
+        "naruto-young.jpg",
+        "sasuke-young.jpg"
+      ],
+      "success": 4,
+      "failed": [],
+      "result": "4/4 成功；当前 15 张角色头像 + 2 张少年版备份"
+    },
+    {
+      "updated_at": "2026-12-19T11:23:00+08:00",
+      "action": "replace adult versions + add + archive",
+      "reason": "用户要求鹿丸/小樱/雏田改为七代目时期成年版；新增四代目火影波风水门、大蛇丸、天道佩恩；删除博人、木叶丸（归档）",
+      "files_replaced": {
+        "shikamaru.jpg": "adult Shikamaru (MAL 547638)",
+        "sakura.jpg": "adult Sakura (MAL 594361)",
+        "hinata.jpg": "adult Hinata (Boruto anime screenshot, IGN ep126 article)"
+      },
+      "files_added": {
+        "minato.jpg": "Minato Namikaze (MAL 103625)",
+        "orochimaru.jpg": "Orochimaru (MAL 40680, raw PNG)",
+        "pain.jpg": "Tendo Pain (MAL 73473)"
+      },
+      "files_archived": {
+        "boruto.jpg": "archive/boruto.jpg",
+        "konohamaru.jpg": "archive/konohamaru.jpg"
+      },
+      "backups_created": [
+        "shikamaru-young.jpg",
+        "sakura-young.jpg",
+        "hinata-young.jpg"
+      ],
+      "success": 6,
+      "failed": [],
+      "result": "6/6 成功；活跃头像 16 张 + 少年版备份 5 张 + 归档 2 张（archive/）"
+    },
+    {
+      "updated_at": "2026-12-19T13:10:00+08:00",
+      "action": "task-17 avatar fix",
+      "reason": "用户反馈佩恩/雏田/纲手头像顶得太靠上，带土少年形象太离谱；确认 4 核心后新增死门凯/千手扉间。",
+      "files_replaced": [
+        "obito.jpg",
+        "pain.jpg",
+        "hinata.jpg",
+        "tsunade.jpg"
+      ],
+      "files_added": [
+        "guy.jpg",
+        "tobirama.jpg"
+      ],
+      "backups_created": [
+        "archive/obito-young.jpg",
+        "archive/pain-pre-task17.jpg",
+        "archive/hinata-boruto.jpg",
+        "archive/tsunade-pre-task17.jpg",
+        "archive/obito-unmasked-alt.jpg"
+      ],
+      "success": 6,
+      "failed": [],
+      "result": "6 张更新/新增；所有 512x512 JPEG q90；佩恩/雏田/纲手居中；带土为成年白面具；新增凯/扉间。 复验后补：纲手+4%、扉间+5% 头顶余量。"
+    },
+    {
+      "updated_at": "2026-12-19T15:05:00+08:00",
+      "action": "recenter audit + unmasked Obito",
+      "reason": "用户反馈雏田/大蛇丸/其他头像脸不在中间；带土需要破面后露脸版。",
+      "files_replaced": [
+        "hinata.jpg",
+        "orochimaru.jpg",
+        "sasuke.jpg",
+        "obito.jpg"
+      ],
+      "files_added": [],
+      "backups_created": [
+        "archive/obito-white-mask.jpg",
+        "archive/hinata-boruto-padded.jpg",
+        "archive/orochimaru-pre-task20.jpg",
+        "archive/sasuke-pre-task20.jpg"
+      ],
+      "success": 4,
+      "failed": [],
+      "result": "4 张更新；其余 13 张经十字中线审计保持不变。"
+    },
+    {
+      "updated_at": "2026-12-19T16:25:00+08:00",
+      "action": "task-36 independent re-audit + recenter 16 fire avatars",
+      "reason": "用户指出旧审计不可信：柱间偏右且脸大、小樱偏上、雏田/大蛇丸未居中；其他也需重新确认。",
+      "files_replaced": [
+        "naruto.jpg",
+        "shikamaru.jpg",
+        "minato.jpg",
+        "sasuke.jpg",
+        "kakashi.jpg",
+        "sakura.jpg",
+        "obito.jpg",
+        "madara.jpg",
+        "hashirama.jpg",
+        "tobirama.jpg",
+        "tsunade.jpg",
+        "jiraiya.jpg",
+        "itachi.jpg",
+        "orochimaru.jpg",
+        "pain.jpg",
+        "hinata.jpg"
+      ],
+      "files_added": [],
+      "backups_created": [
+        "archive/fire-pre-task36/naruto.jpg",
+        "archive/fire-pre-task36/shikamaru.jpg",
+        "archive/fire-pre-task36/minato.jpg",
+        "archive/fire-pre-task36/sasuke.jpg",
+        "archive/fire-pre-task36/kakashi.jpg",
+        "archive/fire-pre-task36/sakura.jpg",
+        "archive/fire-pre-task36/obito.jpg",
+        "archive/fire-pre-task36/madara.jpg",
+        "archive/fire-pre-task36/hashirama.jpg",
+        "archive/fire-pre-task36/tobirama.jpg",
+        "archive/fire-pre-task36/tsunade.jpg",
+        "archive/fire-pre-task36/jiraiya.jpg",
+        "archive/fire-pre-task36/itachi.jpg",
+        "archive/fire-pre-task36/orochimaru.jpg",
+        "archive/fire-pre-task36/pain.jpg",
+        "archive/fire-pre-task36/hinata.jpg"
+      ],
+      "success": 16,
+      "failed": [],
+      "result": "16 张重裁（凯保持不动）；由新审计员鼬独立复验。"
+    },
+    {
+      "updated_at": "2026-12-19T16:48:00+08:00",
+      "action": "task-36b follow-up per new auditor: reframe 3, restore 4",
+      "reason": "新审计员鼬终验 P0/P1；旧审计作废。",
+      "files_replaced": [
+        "naruto.jpg",
+        "minato.jpg",
+        "pain.jpg",
+        "tsunade.jpg",
+        "hashirama.jpg",
+        "hinata.jpg",
+        "orochimaru.jpg"
+      ],
+      "files_added": [],
+      "backups_created": [
+        "archive/fire-pre-task36b/naruto.jpg",
+        "archive/fire-pre-task36b/minato.jpg",
+        "archive/fire-pre-task36b/pain.jpg",
+        "archive/fire-pre-task36b/tsunade.jpg",
+        "archive/fire-pre-task36b/hashirama.jpg",
+        "archive/fire-pre-task36b/hinata.jpg",
+        "archive/fire-pre-task36b/orochimaru.jpg"
+      ],
+      "success": 7,
+      "failed": [],
+      "result": "柱间/雏田/大蛇丸按鼬坐标复裁；水门/鸣人/佩恩/纲手回退 before；小樱/鹿丸/佐助/卡卡西/带土/斑/扉间/自来也/鼬/凯保持；待鼬复验。"
+    },
+    {
+      "updated_at": "2026-12-19T16:55:00+08:00",
+      "action": "itachi final re-audit PASS",
+      "reason": "第二轮复验 17/17 全部合格",
+      "result": "放行"
+    },
+    {
+      "updated_at": "2026-12-19T17:06:00+08:00",
+      "action": "task-37 user refinements: orochimaru/hinata shift, itachi/sasuke shrink",
+      "reason": "用户认可 36b 后提出 4 项微调",
+      "files_replaced": [
+        "orochimaru.jpg",
+        "hinata.jpg",
+        "itachi.jpg",
+        "sasuke.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task37/orochimaru.jpg",
+        "archive/fire-pre-task37/hinata.jpg",
+        "archive/fire-pre-task37/itachi.jpg",
+        "archive/fire-pre-task37/sasuke.jpg"
+      ],
+      "success": 4,
+      "failed": [],
+      "result": "大蛇丸右/下 3%、雏田下 3%、鼬/佐助缩 90% 并居中；待鼬复审。"
+    },
+    {
+      "updated_at": "2026-12-19T17:12:00+08:00",
+      "action": "itachi re-audit task-37 PASS",
+      "reason": "用户 4 项微调；其余 13 张未动",
+      "result": "17/17 合格放行"
+    },
+    {
+      "updated_at": "2026-12-19T17:20:00+08:00",
+      "action": "task-38 revert itachi to pre-shrink version",
+      "reason": "用户：鼬回调到原来的版本，原来版本就可以；其他认可",
+      "files_replaced": [
+        "itachi.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task38/itachi-shrunk.jpg"
+      ],
+      "result": "仅 itachi 回退原版；其余 16 张未动；待复审。"
+    },
+    {
+      "updated_at": "2026-12-19T17:25:00+08:00",
+      "action": "itachi re-audit task-38 PASS (itachi reverted)",
+      "reason": "用户要求鼬回调原版；其余 16 张未动",
+      "result": "17/17 合格放行"
+    },
+    {
+      "updated_at": "2026-12-19T17:45:00+08:00",
+      "action": "task-40 remove blur edges: revert hashirama, clean recrop hinata/orochimaru/sasuke",
+      "reason": "用户指出头像四周“马赛克/模糊”不可接受；柱间回调；大蛇丸再往下；去马赛克",
+      "files_replaced": [
+        "hashirama.jpg",
+        "hinata.jpg",
+        "orochimaru.jpg",
+        "sasuke.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task39/hashirama-blur.jpg",
+        "archive/fire-pre-task40/hinata.jpg",
+        "archive/fire-pre-task40/orochimaru.jpg",
+        "archive/fire-pre-task40/sasuke.jpg"
+      ],
+      "success": 4,
+      "failed": [],
+      "result": "4 张已更新；全部火影头像不再有模糊补边；待鼬复审（柱间按用户要求回调，不再按居中口径）。"
+    },
+    {
+      "updated_at": "2026-12-19T18:05:00+08:00",
+      "action": "task-40b hinata/sasuke clean recrop per auditor",
+      "reason": "鼬：雏田偏上 B_y 41.5；佐助偏左 A_x 44.5",
+      "files_replaced": [
+        "hinata.jpg",
+        "sasuke.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task40b/hinata.jpg",
+        "archive/fire-pre-task40b/sasuke.jpg"
+      ],
+      "result": "雏田裁 340×340 下移；佐助裁框左移 31px；无补边；待终验。"
+    },
+    {
+      "updated_at": "2026-12-19T18:12:00+08:00",
+      "action": "itachi re-audit task-40b PASS",
+      "reason": "去马赛克补边；雏田/佐助按鼬建议微调",
+      "result": "4 张无补边；16 合格 + 柱间例外；放行"
+    },
+    {
+      "updated_at": "2026-12-19T17:42:00+08:00",
+      "action": "task-41 enlarge sasuke face",
+      "reason": "用户：佐助脸再放大一圈，与鸣人差不多",
+      "files_replaced": [
+        "sasuke.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task41/sasuke-small.jpg"
+      ],
+      "result": "脸约 50%×63%，无补边；待鼬复核。"
+    },
+    {
+      "updated_at": "2026-12-19T17:55:00+08:00",
+      "action": "task-42 Hinata horizontal centering per new auditor sakura",
+      "reason": "用户：雏田左右未居中不可接受；另找 Agent 专审",
+      "files_replaced": [
+        "hinata.jpg"
+      ],
+      "backups_created": [
+        "archive/fire-pre-task42/hinata-right+3.8.jpg"
+      ],
+      "result": "改裁 330 框，双眼中心→≈50%，略下移；待小樱复验。"
+    },
+    {
+      "updated_at": "2026-12-19T17:58:00+08:00",
+      "action": "Sakura Hinata audit PASS + Itachi Sasuke/overall PASS",
+      "reason": "用户：佐助放大；雏田左右未居中并另找 Agent 专审",
+      "result": "佐助 50×63 与鸣人接近；雏田双眼中心 50.04%，左右眼差 0.4px；放行"
+    }
+  ],
+  "archived_characters": [
+    {
+      "id": "boruto",
+      "name_zh": "博人",
+      "name_en": "Boruto Uzumaki",
+      "file": "boruto.jpg",
+      "width": 512,
+      "height": 512,
+      "variant": "Boruto era (Boruto: Naruto Next Generations)",
+      "source_page": "https://myanimelist.net/character/117517/Boruto_Uzumaki",
+      "source_gallery": "https://myanimelist.net/character/117517/Boruto_Uzumaki/pictures",
+      "source_image": "https://cdn.myanimelist.net/images/characters/2/501780.jpg",
+      "mal_character_id": 117517,
+      "raw_size": [
+        450,
+        700
+      ],
+      "crop_box": [
+        0,
+        20,
+        450,
+        470
+      ],
+      "resize": "Lanczos to 512x512, top-biased square crop (no stretching)",
+      "source_site": "MyAnimeList (myanimelist.net)",
+      "raw_sha256": "5a473fc531b9f8a5d5dfd73ab2a34060cee35af6b6d92691ef2c6e62b7b1430b",
+      "sha256": "e081b6de114215cd2e78bf51d41e68f799b555edcd37db7082a64487922dede2",
+      "notes": "《博人传》时期博人：木叶护额、金色刺猬头、蓝眼与胡须纹、黑/粉红领外套；新增，供接替原写代码角色。",
+      "added_at": "2026-12-19T10:43:16+08:00",
+      "status": "retired",
+      "archived_file": "archive/boruto.jpg",
+      "retired_at": "2026-12-19T11:23:00+08:00",
+      "retired_reason": "用户已删除博人/木叶丸角色；按 task-10 从活跃文件名移除并归档到 archive/，不再作为活跃头像。"
+    },
+    {
+      "id": "konohamaru",
+      "name_zh": "成年木叶丸（备选）",
+      "name_en": "Konohamaru Sarutobi",
+      "file": "konohamaru.jpg",
+      "width": 512,
+      "height": 512,
+      "variant": "adult / Boruto era (spare)",
+      "source_page": "https://myanimelist.net/character/3889/Konohamaru_Sarutobi",
+      "source_gallery": "https://myanimelist.net/character/3889/Konohamaru_Sarutobi/pictures",
+      "source_image": "https://cdn.myanimelist.net/images/characters/11/334391.jpg",
+      "mal_character_id": 3889,
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        10,
+        225,
+        235
+      ],
+      "resize": "Lanczos to 512x512, top-biased square crop (no stretching)",
+      "source_site": "MyAnimeList (myanimelist.net)",
+      "raw_sha256": "b62ce94991fa4b4d812ee1e82f3a0ce718694851402579e340b8fd7e6907acfb",
+      "sha256": "126adb5c9f3474206eba62b7661a98b13c5e26c33e04ec4b87b69f3f8b7f497f",
+      "notes": "《博人传》时期成年木叶丸：棕色短发、木叶护额、蓝色围巾、绿色上忍马甲；新增备选（非必须）。",
+      "added_at": "2026-12-19T10:43:16+08:00",
+      "status": "retired",
+      "archived_file": "archive/konohamaru.jpg",
+      "retired_at": "2026-12-19T11:23:00+08:00",
+      "retired_reason": "用户已删除博人/木叶丸角色；按 task-10 从活跃文件名移除并归档到 archive/，不再作为活跃头像。"
+    }
+  ],
+  "archive_dir": "archive",
+  "active_character_files": 17,
+  "backup_count": 52,
+  "characters": [
+    {
+      "id": "shikamaru",
+      "name_zh": "鹿丸（成年 / 博人传时期）",
+      "name_en": "Shikamaru Nara (adult, Boruto era)",
+      "file": "shikamaru.jpg",
+      "width": 512,
+      "height": 512,
+      "source_page": "https://myanimelist.net/character/2007/Shikamaru_Nara",
+      "source_image": "https://cdn.myanimelist.net/images/characters/15/547638.jpg",
+      "mal_character_id": 2007,
+      "raw_size": [
+        285,
+        444
+      ],
+      "crop_box": [
+        30,
+        0,
+        262,
+        232
+      ],
+      "resize": "512x512 from candidates/shikamaru/547638.jpg crop(S=232px, x0=30, y0=0); scale 2.2069x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "MyAnimeList",
+      "variant": "adult / Boruto era (Hokage advisor, goatee, white cloak)",
+      "source_gallery": "https://myanimelist.net/character/2007/Shikamaru_Nara/pictures",
+      "raw_sha256": "9423ef545f18cf5807a73c88e69233df53439b4f8d4cd3a6382632c3b7d0f8b4",
+      "sha256": "2e629768e73f4dc05a79c69f359fded3957c736187cb3ddc698aa37a221b39fa",
+      "notes": "成年鹿丸（七代目时期/博人传，火影顾问）：短须（goatee）、成熟脸、绿色高领装 + 白色披风/外袍、绳结。非少年鹿丸。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：成年鹿丸（绿马甲），正面整头、居中；v3.1 未改。发顶 5.5%、下巴 80.5%（含胡须约 83-87；hinata 实测 87.5 含须）、脸宽 43.5%。；旧版归档 archive/fire-pre-task43/shikamaru.jpg，v1 归档 archive/fire-v1-task43/shikamaru.jpg]",
+      "previous_file": "archive/fire-pre-task43/shikamaru.jpg",
+      "previous_source_page": "https://myanimelist.net/character/2007/Shikamaru_Nara",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/3/131315.jpg",
+      "previous_crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "previous_sha256": "e1e6c45116d17f347b2cf75ed93f956ece4adf347b1ab8085e28eaeb83c28009",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "candidates/shikamaru/547638.jpg",
+        "source_url": "https://cdn.myanimelist.net/images/characters/15/547638.jpg",
+        "source_url_status": "verified: candidates.json",
+        "crop_source_px": [
+          30,
+          0,
+          232
+        ],
+        "scale": 2.2069,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "2e629768e73f4dc05a79c69f359fded3957c736187cb3ddc698aa37a221b39fa",
+        "v1_sha256": "2e629768e73f4dc05a79c69f359fded3957c736187cb3ddc698aa37a221b39fa",
+        "old_sha256": "e1e6c45116d17f347b2cf75ed93f956ece4adf347b1ab8085e28eaeb83c28009",
+        "old_file": "archive/fire-pre-task43/shikamaru.jpg",
+        "v1_file": "archive/fire-v1-task43/shikamaru.jpg",
+        "metrics": {
+          "eye_mid": [
+            48.5,
+            52.8
+          ],
+          "eyeL": [
+            37.5,
+            52.5
+          ],
+          "eyeR": [
+            59.5,
+            53.0
+          ],
+          "single_eye": null,
+          "roll_deg": 1.3,
+          "nose": [
+            49.5,
+            64.0
+          ],
+          "mouth": [
+            50.0,
+            69.5
+          ],
+          "chin": [
+            50.5,
+            80.5
+          ],
+          "face_bbox": {
+            "left": 28.5,
+            "right": 72.0,
+            "top": 40,
+            "bottom": 80.5,
+            "width_pct": 43.5,
+            "height_pct": 40.5,
+            "center_x": 50.2
+          },
+          "head_contour": {
+            "left": 13,
+            "right": 90,
+            "top": 5.5,
+            "bottom": 80.5,
+            "height_pct": 75.0,
+            "center_x": 50.0,
+            "center_y": 43.0
+          },
+          "eye_line_pct": 52.8,
+          "eye_to_chin_pct": 27.8,
+          "hair_top_pct": 5.5,
+          "chin_pct": 80.5,
+          "axis_offsets_pp": {
+            "eye_mid": -1.5,
+            "nose": -0.5,
+            "mouth": 0.0,
+            "chin": 0.5,
+            "face_center": 0.2,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 2.0
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "脸高=40.5 不在目标区间[46,54]（硬区间内）",
+          "头中心y=43.0（目标44-51）"
+        ],
+        "note": "成年鹿丸（绿马甲），正面整头、居中；v3.1 未改。发顶 5.5%、下巴 80.5%（含胡须约 83-87；hinata 实测 87.5 含须）、脸宽 43.5%。"
+      },
+      "source_url_status": "verified: candidates.json",
+      "v1_sha256": "2e629768e73f4dc05a79c69f359fded3957c736187cb3ddc698aa37a221b39fa"
+    },
+    {
+      "id": "naruto",
+      "name_zh": "七代目火影 鸣人（成年 / 博人传时期）",
+      "name_en": "Naruto Uzumaki (adult, Seventh Hokage)",
+      "file": "naruto.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://static0.srcdn.com/wordpress/wp-content/uploads/2024/09/naruto-in-boruto-naruto-next-generations-2017-season-1-sitting-at-his-hokage-desk.png?q=49&fit=contain&w=1587&h=2245&dpr=2",
+      "mal_character_id": 17,
+      "raw_size": [
+        1587,
+        2245
+      ],
+      "crop_box": [
+        0,
+        20,
+        1587,
+        1607
+      ],
+      "resize": "512x512 from wide/naruto2/naruto2_10.png crop(S=1587px, x0=0, y0=20); scale 0.3226x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（SRCDN，Boruto 官图/动画截图）",
+      "variant": "adult / Seventh Hokage (Boruto era)",
+      "source_gallery": "https://myanimelist.net/character/17/Naruto_Uzumaki/pictures",
+      "raw_sha256": "b8cc8de82eb230a93d992dbe53ab489622ad40b57d1ef72480f26c8f011999ed",
+      "sha256": "662edca32575ef43195d2c708fb66a4cebef0bc6f0ac296731ac122be2a7333c",
+      "notes": "成年七代目火影鸣人：成熟脸型、无护额、白色火影披风（橙色内衬）+ 橙色上衣，手持黑色游戏手柄；画面下缘保留披风领口/肩部。替换原少年鸣人。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 回退：新审计员鼬判定 before 原本居中/可接受（本轮误改低），恢复 before。] [task-43/v3：成年七代目鸣人（Boruto 官图，白披风/橙领），正面双眼、整头、居中；v3.1 按 hinata 复核上移 crop [0,20,1587]：发顶 3.7%、下巴 87.5%（hinata 实测 91；原记 84 为下颌线中段，已按下巴底修正）、头高 83.8%、眼线 51.1%、眼→下巴 36.4%、脸宽 43.5%、roll -1.2；P1（顶/下巴；源图 1587 宽已到上限，无法同时满足 top5-8+chin≤86，需更宽成年源）。；旧版归档 archive/fire-pre-task43/naruto.jpg，v1 归档 archive/fire-v1-task43/naruto.jpg]",
+      "previous_file": "archive/fire-pre-task43/naruto.jpg",
+      "previous_source_page": "https://myanimelist.net/character/17/Naruto_Uzumaki",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/2/284121.jpg",
+      "previous_crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "previous_sha256": "db45663e27c806be25f9db125f5ad2740d48fc5e8f50d1531ec58d1bfddfb917",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/naruto2/naruto2_10.png",
+        "source_url": "https://static0.srcdn.com/wordpress/wp-content/uploads/2024/09/naruto-in-boruto-naruto-next-generations-2017-season-1-sitting-at-his-hokage-desk.png?q=49&fit=contain&w=1587&h=2245&dpr=2",
+        "source_url_status": "verified: wide/naruto2/naruto2_10.png index；wide2/naruto/naruto_11 与它字节一致（sha bf160325…）",
+        "crop_source_px": [
+          0,
+          20,
+          1587
+        ],
+        "scale": 0.3226,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "662edca32575ef43195d2c708fb66a4cebef0bc6f0ac296731ac122be2a7333c",
+        "v1_sha256": "c83870a9d9ca27b4bd1d7e262b40ba2d725a0331f391682337f668dc4c0e7d59",
+        "old_sha256": "db45663e27c806be25f9db125f5ad2740d48fc5e8f50d1531ec58d1bfddfb917",
+        "old_file": "archive/fire-pre-task43/naruto.jpg",
+        "v1_file": "archive/fire-v1-task43/naruto.jpg",
+        "metrics": {
+          "eye_mid": [
+            50.2,
+            51.1
+          ],
+          "eyeL": [
+            38.5,
+            51.4
+          ],
+          "eyeR": [
+            62.0,
+            50.9
+          ],
+          "single_eye": null,
+          "roll_deg": -1.2,
+          "nose": [
+            50.0,
+            65.5
+          ],
+          "mouth": [
+            50.5,
+            71.5
+          ],
+          "chin": [
+            50.5,
+            87.5
+          ],
+          "face_bbox": {
+            "left": 28.5,
+            "right": 72.0,
+            "top": 44,
+            "bottom": 87.5,
+            "width_pct": 43.5,
+            "height_pct": 43.5,
+            "center_x": 50.2
+          },
+          "head_contour": {
+            "left": 16,
+            "right": 85,
+            "top": 3.7,
+            "bottom": 87.5,
+            "height_pct": 83.8,
+            "center_x": 50.5,
+            "center_y": 45.6
+          },
+          "eye_line_pct": 51.1,
+          "eye_to_chin_pct": 36.4,
+          "hair_top_pct": 3.7,
+          "chin_pct": 87.5,
+          "axis_offsets_pp": {
+            "eye_mid": 0.2,
+            "nose": 0.0,
+            "mouth": 0.5,
+            "chin": 0.5,
+            "face_center": 0.2,
+            "head_center": 0.5
+          },
+          "axis_delta_pp": 0.2
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=3.7 不在目标区间[5,10]（硬区间内）",
+          "下巴=87.5 不在目标区间[80,86]（硬区间内）"
+        ],
+        "note": "成年七代目鸣人（Boruto 官图，白披风/橙领），正面双眼、整头、居中；v3.1 按 hinata 复核上移 crop [0,20,1587]：发顶 3.7%、下巴 87.5%（hinata 实测 91；原记 84 为下颌线中段，已按下巴底修正）、头高 83.8%、眼线 51.1%、眼→下巴 36.4%、脸宽 43.5%、roll -1.2；P1（顶/下巴；源图 1587 宽已到上限，无法同时满足 top5-8+chin≤86，需更宽成年源）。"
+      },
+      "source_url_status": "verified: wide/naruto2/naruto2_10.png index；wide2/naruto/naruto_11 与它字节一致（sha bf160325…）",
+      "v1_sha256": "c83870a9d9ca27b4bd1d7e262b40ba2d725a0331f391682337f668dc4c0e7d59"
+    },
+    {
+      "id": "sasuke",
+      "name_zh": "成年佐助（博人传时期）",
+      "name_en": "Sasuke Uchiha (adult, Boruto era)",
+      "file": "sasuke.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": null,
+      "mal_character_id": 13,
+      "raw_size": [
+        1920,
+        1080
+      ],
+      "crop_box": [
+        391,
+        0,
+        1471,
+        1080
+      ],
+      "resize": "512x512 from wide6/sasuke/sasuke6_00.jpg crop(S=1080px, x0=391, y0=0); scale 0.4741x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（白底动画/官图截图；wide6/sasuke 无 index，URL 待补）",
+      "variant": "adult / Boruto era (The Supporting Shadow)",
+      "source_gallery": "https://myanimelist.net/character/13/Sasuke_Uchiha/pictures",
+      "raw_sha256": "76f2c065485c9ba63aa729bb178b85396a0ce54d204dd94ab38c255bbc962a89",
+      "sha256": "b7a24ef851f10e8c1f8edaa9e2d90a0304a8beb7a2916fe020b17b84bc50ee01",
+      "notes": "统一居中审计发现佐助脸偏右约 10%；从旧 512 成图裁出脸部区域 (100,55,510,465) 居中，成年博人传造型不变。旧版归档 archive/sasuke-pre-task20.jpg。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-37 按用户微调：在 task-36b 版基础上缩放到 90%（脸约缩小 10%，39%×77%→35%×69%），并居中（中轴→50%）；四周为模糊补边] [task-40：用户要求去掉马赛克、且佐助脸小一点；改用 Boruto 成年佐助高清截图（黑色长发、写轮眼、高领披风、废墟背景）干净裁切，无补边；旧缩小/模糊版归档 archive/fire-pre-task40/sasuke.jpg。] [task-40b：按鼬复审左移裁框 31px，A_x 44.5→约50；仍无补边。] [task-41：用户要求佐助脸再放大一圈、与鸣人脸大小差不多；裁 386×386 使脸约 50%×63%；仍无补边。] [task-43/v3：成年佐助（白底、写轮眼+轮回眼；发顶源图已切；画风偏忍战期，sasuke 复核提示非 Boruto 造型）。v3.1 按 hinata 复核回退 wide6/sasuke/sasuke6_00 crop [391,0,1080]（sasuke_04 为大特写：chin 90.5/头高 90.5/e2c 44.5，已弃）：脸 47.3%、头高 82.5%、下巴 83.0%、眼线 45.8%、眼→下巴 37.2%、roll -1.8、Δ3.6；发顶 0.5%（源切，P1 已知妥协）。；旧版归档 archive/fire-pre-task43/sasuke.jpg，v1 归档 archive/fire-v1-task43/sasuke.jpg]",
+      "previous_file": "archive/fire-pre-task43/sasuke.jpg",
+      "previous_source_page": "https://myanimelist.net/character/13/Sasuke_Uchiha",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/8/572816.jpg",
+      "previous_crop_box": [
+        0,
+        0,
+        450,
+        450
+      ],
+      "previous_sha256": "7f2e7f0d3c8c68d100352f1dd09e451e1d293a2546ae3d892b8b9b132625461a",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "reframe": null,
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide6/sasuke/sasuke6_00.jpg",
+        "source_url": null,
+        "source_url_status": "pending URL",
+        "crop_source_px": [
+          391,
+          0,
+          1080
+        ],
+        "scale": 0.4741,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "b7a24ef851f10e8c1f8edaa9e2d90a0304a8beb7a2916fe020b17b84bc50ee01",
+        "v1_sha256": "6db883ecddb920065a46c5809f2cac9114e35702f2cf9098cb04ffc0db5331ea",
+        "old_sha256": "7f2e7f0d3c8c68d100352f1dd09e451e1d293a2546ae3d892b8b9b132625461a",
+        "old_file": "archive/fire-pre-task43/sasuke.jpg",
+        "v1_file": "archive/fire-v1-task43/sasuke.jpg",
+        "metrics": {
+          "eye_mid": [
+            50.0,
+            45.8
+          ],
+          "eyeL": [
+            34.1,
+            46.3
+          ],
+          "eyeR": [
+            65.9,
+            45.3
+          ],
+          "single_eye": null,
+          "roll_deg": -1.8,
+          "nose": [
+            51.6,
+            71.0
+          ],
+          "mouth": [
+            53.1,
+            78.1
+          ],
+          "chin": [
+            53.6,
+            83.0
+          ],
+          "face_bbox": {
+            "left": 26.4,
+            "right": 73.7,
+            "top": 28,
+            "bottom": 83.0,
+            "width_pct": 47.3,
+            "height_pct": 55.0,
+            "center_x": 50.0
+          },
+          "head_contour": {
+            "left": 13,
+            "right": 94,
+            "top": 0.5,
+            "bottom": 83.0,
+            "height_pct": 82.5,
+            "center_x": 51.0,
+            "center_y": 41.8
+          },
+          "eye_line_pct": 45.8,
+          "eye_to_chin_pct": 37.2,
+          "hair_top_pct": 0.5,
+          "chin_pct": 83.0,
+          "axis_offsets_pp": {
+            "eye_mid": 0.0,
+            "nose": 1.6,
+            "mouth": 3.1,
+            "chin": 3.6,
+            "face_center": 0.0,
+            "head_center": 1.0
+          },
+          "axis_delta_pp": 3.6
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=0.5% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "口x偏+3.1pp",
+          "下巴x偏+3.6pp",
+          "Δ=3.6pp（目标≤3）",
+          "头中心y=41.8（目标44-51）"
+        ],
+        "note": "成年佐助（白底、写轮眼+轮回眼；发顶源图已切；画风偏忍战期，sasuke 复核提示非 Boruto 造型）。v3.1 按 hinata 复核回退 wide6/sasuke/sasuke6_00 crop [391,0,1080]（sasuke_04 为大特写：chin 90.5/头高 90.5/e2c 44.5，已弃）：脸 47.3%、头高 82.5%、下巴 83.0%、眼线 45.8%、眼→下巴 37.2%、roll -1.8、Δ3.6；发顶 0.5%（源切，P1 已知妥协）。"
+      },
+      "source_url_status": "pending URL",
+      "v1_sha256": "6db883ecddb920065a46c5809f2cac9114e35702f2cf9098cb04ffc0db5331ea"
+    },
+    {
+      "id": "sakura",
+      "name_zh": "小樱（成年 / 博人传时期）",
+      "name_en": "Sakura Haruno (adult, Boruto era)",
+      "file": "sakura.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://vignette.wikia.nocookie.net/p__/images/e/e9/Adult_Sakura.png/revision/latest?cb=20160311210123&path-prefix=protagonist",
+      "mal_character_id": 145,
+      "raw_size": [
+        1671,
+        4092
+      ],
+      "crop_box": [
+        472,
+        127,
+        1207,
+        862
+      ],
+      "resize": "512x512 from wide/sakura3/sakura3_04.jpg crop(S=735px, x0=472, y0=127); scale 0.6966x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（Naruto Wiki/Fandom Adult_Sakura 立绘）",
+      "variant": "adult / Boruto era (green flak jacket, mature)",
+      "source_gallery": "https://myanimelist.net/character/145/Sakura_Haruno/pictures",
+      "raw_sha256": "2e1e829de9a648bda5e5def17ffaae267efefe46de2452b43ab521a80e186f56",
+      "sha256": "d785307ff8a1e78c3c6315cca609e1b5fb34d9b7ec56a17589299f91d31a3c25",
+      "notes": "成年小樱（博人传时期，医疗/上忍造型）：成熟脸型、粉色长发、绿色上忍马甲、红色发带；MAL 近期上传图（594361），非少年/疾风传小樱。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：成年 Boruto 小樱（短发、额印、红上衣；Adult_Sakura 立绘，白底），正面双眼、整头；v3.1 按 hinata 复核改 crop [472,127,735]（原 [500,150,680] 实测 chin 88.5/顶 7.4）：发顶 10.0%、下巴 85.0%、头高 75.0%、脸宽 42.5%、脸高 56.0%、眼线 50.3%、眼→下巴 34.7%、roll 0 → P1（仅脸高 56 边界）。原 wide/sakura/sakura_03 经 sasuke 复核为 Part 1 少年小樱，已弃用。；旧版归档 archive/fire-pre-task43/sakura.jpg，v1 归档 archive/fire-v1-task43/sakura.jpg]",
+      "previous_file": "archive/fire-pre-task43/sakura.jpg",
+      "previous_source_page": "https://myanimelist.net/character/145/Sakura_Haruno",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/9/69275.jpg",
+      "previous_crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "previous_sha256": "52a77eeaaa0e1f3f6d6d8beab357c14dd492819c9ba0c6bdbd958ccd27dc244a",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/sakura3/sakura3_04.jpg",
+        "source_url": "https://vignette.wikia.nocookie.net/p__/images/e/e9/Adult_Sakura.png/revision/latest?cb=20160311210123&path-prefix=protagonist",
+        "source_url_status": "verified: wide/sakura3/index.json",
+        "crop_source_px": [
+          472,
+          127,
+          735
+        ],
+        "scale": 0.6966,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "d785307ff8a1e78c3c6315cca609e1b5fb34d9b7ec56a17589299f91d31a3c25",
+        "v1_sha256": "0cf6ee94def36fe9d2ee68a409adc7f57444488a79fae532142719f546b8edd9",
+        "old_sha256": "52a77eeaaa0e1f3f6d6d8beab357c14dd492819c9ba0c6bdbd958ccd27dc244a",
+        "old_file": "archive/fire-pre-task43/sakura.jpg",
+        "v1_file": "archive/fire-v1-task43/sakura.jpg",
+        "metrics": {
+          "eye_mid": [
+            50.0,
+            50.3
+          ],
+          "eyeL": [
+            38.5,
+            50.3
+          ],
+          "eyeR": [
+            61.6,
+            50.3
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            50.1,
+            62.8
+          ],
+          "mouth": [
+            50.1,
+            70.2
+          ],
+          "chin": [
+            50.1,
+            85.0
+          ],
+          "face_bbox": {
+            "left": 28.8,
+            "right": 71.3,
+            "top": 29.0,
+            "bottom": 85.0,
+            "width_pct": 42.5,
+            "height_pct": 56.0,
+            "center_x": 50.0
+          },
+          "head_contour": {
+            "left": 9.4,
+            "right": 92.6,
+            "top": 10.0,
+            "bottom": 85.0,
+            "height_pct": 75.0,
+            "center_x": 51.0,
+            "center_y": 47.5
+          },
+          "eye_line_pct": 50.3,
+          "eye_to_chin_pct": 34.7,
+          "hair_top_pct": 10.0,
+          "chin_pct": 85.0,
+          "axis_offsets_pp": {
+            "eye_mid": 0.0,
+            "nose": 0.1,
+            "mouth": 0.1,
+            "chin": 0.1,
+            "face_center": 0.0,
+            "head_center": 1.0
+          },
+          "axis_delta_pp": 0.1
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "脸高=56.0 不在目标区间[46,54]（硬区间内）"
+        ],
+        "note": "成年 Boruto 小樱（短发、额印、红上衣；Adult_Sakura 立绘，白底），正面双眼、整头；v3.1 按 hinata 复核改 crop [472,127,735]（原 [500,150,680] 实测 chin 88.5/顶 7.4）：发顶 10.0%、下巴 85.0%、头高 75.0%、脸宽 42.5%、脸高 56.0%、眼线 50.3%、眼→下巴 34.7%、roll 0 → P1（仅脸高 56 边界）。原 wide/sakura/sakura_03 经 sasuke 复核为 Part 1 少年小樱，已弃用。"
+      },
+      "source_url_status": "verified: wide/sakura3/index.json",
+      "v1_sha256": "0cf6ee94def36fe9d2ee68a409adc7f57444488a79fae532142719f546b8edd9"
+    },
+    {
+      "id": "kakashi",
+      "name_zh": "卡卡西",
+      "name_en": "Kakashi Hatake",
+      "file": "kakashi.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": null,
+      "mal_character_id": 85,
+      "raw_size": [
+        1439,
+        1076
+      ],
+      "crop_box": [
+        310,
+        0,
+        1120,
+        810
+      ],
+      "resize": "512x512 from wide6/kakashi/kakashi_00.jpg crop(S=810px, x0=310, y0=0); scale 0.6321x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（官方动画截图；wide6/kakashi 无 index，URL 待补）",
+      "previous_file": "archive/fire-pre-task43/kakashi.jpg",
+      "sha256": "9533492f76f665db5121e91ed0a1eb384180b949fd4f7e0d7a36a41de1a36668",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "notes": " [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：官方动画截图 wide6/kakashi/kakashi_00 重裁（[310,0,810]）：正面、护额遮左眼+面罩（角色设定）、整头带肩。实测脸 48.4%、下巴 79.0%、眼线 45.3%、眼→下巴 33.7%、发顶 2.1%（源顶切，P1）、头发右侧尖偏长致头中心 62%（+12pp，硬项不过）；已弃 307805（发顶 0 平切）与 kakashi_18（眼线 66%/眼→下巴 20%）、kakashi_14（脸约 55%、下巴 87%）。；旧版归档 archive/fire-pre-task43/kakashi.jpg，v1 归档 archive/fire-v1-task43/kakashi.jpg]",
+      "previous_sha256": "fc8a2069c3cc5e8e7552c89eceab8dba3c425154a77c8cf910e3c504c9106383",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide6/kakashi/kakashi_00.jpg",
+        "source_url": null,
+        "source_url_status": "pending URL",
+        "crop_source_px": [
+          310,
+          0,
+          810
+        ],
+        "scale": 0.6321,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "9533492f76f665db5121e91ed0a1eb384180b949fd4f7e0d7a36a41de1a36668",
+        "v1_sha256": "519320fcf18a30197b3db695083986e16e674b27f9da5b020d5f8132d531d16e",
+        "old_sha256": "fc8a2069c3cc5e8e7552c89eceab8dba3c425154a77c8cf910e3c504c9106383",
+        "old_file": "archive/fire-pre-task43/kakashi.jpg",
+        "v1_file": "archive/fire-v1-task43/kakashi.jpg",
+        "metrics": {
+          "eye_mid": [
+            39.0,
+            45.3
+          ],
+          "eyeL": [
+            39.0,
+            45.3
+          ],
+          "eyeR": null,
+          "single_eye": "design: headband covers left eye; mask covers nose/mouth",
+          "roll_deg": null,
+          "nose": [
+            48.1,
+            50.4
+          ],
+          "mouth": [
+            50.2,
+            52.5
+          ],
+          "chin": [
+            51.2,
+            79.0
+          ],
+          "face_bbox": {
+            "left": 24.4,
+            "right": 72.8,
+            "top": 46,
+            "bottom": 79.0,
+            "width_pct": 48.4,
+            "height_pct": 33.0,
+            "center_x": 48.6
+          },
+          "head_contour": {
+            "left": 25,
+            "right": 99,
+            "top": 2.1,
+            "bottom": 79.0,
+            "height_pct": 76.9,
+            "center_x": 62.0,
+            "center_y": 40.5
+          },
+          "eye_line_pct": 45.3,
+          "eye_to_chin_pct": 33.7,
+          "hair_top_pct": 2.1,
+          "chin_pct": 79.0,
+          "axis_offsets_pp": {
+            "eye_mid": -1.4,
+            "nose": -1.9,
+            "mouth": 0.2,
+            "chin": 1.2,
+            "face_center": -1.4,
+            "head_center": 12.0
+          },
+          "axis_delta_pp": null
+        },
+        "verdict": "P0(FAIL)",
+        "issues": [
+          "头中心=62.0 偏+12.0pp（硬5）",
+          "头中心y=40.5 超出41-53"
+        ],
+        "warnings": [
+          "发顶=2.1% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "下巴=79.0 不在目标区间[80,86]（硬区间内）",
+          "脸高(参考)=33.0%（遮额，仅参考）"
+        ],
+        "note": "官方动画截图 wide6/kakashi/kakashi_00 重裁（[310,0,810]）：正面、护额遮左眼+面罩（角色设定）、整头带肩。实测脸 48.4%、下巴 79.0%、眼线 45.3%、眼→下巴 33.7%、发顶 2.1%（源顶切，P1）、头发右侧尖偏长致头中心 62%（+12pp，硬项不过）；已弃 307805（发顶 0 平切）与 kakashi_18（眼线 66%/眼→下巴 20%）、kakashi_14（脸约 55%、下巴 87%）。"
+      },
+      "source_url_status": "pending URL",
+      "v1_sha256": "519320fcf18a30197b3db695083986e16e674b27f9da5b020d5f8132d531d16e"
+    },
+    {
+      "id": "obito",
+      "name_zh": "带土（成年 / 忍界大战破面露脸）",
+      "name_en": "Obito Uchiha (adult, war arc, unmasked)",
+      "file": "obito.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://static1.cbrimages.com/wordpress/wp-content/uploads/2020/09/obito-Cropped.jpg",
+      "mal_character_id": 2910,
+      "raw_size": [
+        1700,
+        850
+      ],
+      "crop_box": [
+        596,
+        0,
+        1236,
+        640
+      ],
+      "resize": "512x512 from wide/obito/obito_13.jpg crop(S=640px, x0=596, y0=0); scale 0.8x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch; brightness/contrast {'brightness': 1.14, 'contrast': 1.05}",
+      "source_site": "Bing 图片（CBR 动画截图）",
+      "variant": "adult / war arc / mask shattered, face revealed",
+      "raw_sha256": "19759e21a784082777d2328c93f7c4ffc0d4a390ddd116817e63940f61d4622d",
+      "sha256": "6dfb88840b3b11db1b54bbacaaab1519a3d9041603bf9e4fd7dac59fb0af1229",
+      "previous_file": "archive/fire-pre-task43/obito.jpg",
+      "previous_source_page": "百度图库缓存/360 图搜（白面具）",
+      "previous_source_image": "https://b0.bdstatic.com/3e866329012afaab4b0e8d129994f50f.jpg",
+      "previous_crop_box": [
+        40,
+        0,
+        1040,
+        1000
+      ],
+      "previous_sha256": "79bcc1636c6b816a85c55b03c81f5eb83ac8b4efe48f67c8390c26b6de9f659a",
+      "notes": "用户明确要求“面具被鸣人击碎后露脸”的带土；活跃头像改为忍界大战破面露脸版（短刺发、右脸疤痕、轮回眼/写轮眼、黑色高领）。旧白面具版归档 archive/obito-white-mask.jpg；更早少年版 archive/obito-young.jpg。原图 MAL 2910 图库 337810。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：破面露脸带土（写轮眼+轮回眼），正面双眼、整头、居中；v3.1 未改（轻微提亮）；发顶 3.1%（源留白限制，P1）、下巴 x +2.8pp、头中心 y 43.0。；旧版归档 archive/fire-pre-task43/obito.jpg，v1 归档 archive/fire-v1-task43/obito.jpg]",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/obito/obito_13.jpg",
+        "source_url": "https://static1.cbrimages.com/wordpress/wp-content/uploads/2020/09/obito-Cropped.jpg",
+        "source_url_status": "verified: wide/obito/index.json",
+        "crop_source_px": [
+          596,
+          0,
+          640
+        ],
+        "scale": 0.8,
+        "enhance": {
+          "brightness": 1.14,
+          "contrast": 1.05
+        },
+        "quality": 92,
+        "new_sha256": "6dfb88840b3b11db1b54bbacaaab1519a3d9041603bf9e4fd7dac59fb0af1229",
+        "v1_sha256": "6dfb88840b3b11db1b54bbacaaab1519a3d9041603bf9e4fd7dac59fb0af1229",
+        "old_sha256": "79bcc1636c6b816a85c55b03c81f5eb83ac8b4efe48f67c8390c26b6de9f659a",
+        "old_file": "archive/fire-pre-task43/obito.jpg",
+        "v1_file": "archive/fire-v1-task43/obito.jpg",
+        "metrics": {
+          "eye_mid": [
+            51.5,
+            52.2
+          ],
+          "eyeL": [
+            39.8,
+            52.5
+          ],
+          "eyeR": [
+            63.3,
+            52.0
+          ],
+          "single_eye": null,
+          "roll_deg": -1.2,
+          "nose": [
+            51.8,
+            66.0
+          ],
+          "mouth": [
+            52.3,
+            74.0
+          ],
+          "chin": [
+            52.8,
+            83.0
+          ],
+          "face_bbox": {
+            "left": 29.8,
+            "right": 76.0,
+            "top": 32,
+            "bottom": 83.0,
+            "width_pct": 46.2,
+            "height_pct": 51.0,
+            "center_x": 52.9
+          },
+          "head_contour": {
+            "left": 11.8,
+            "right": 82.0,
+            "top": 3.1,
+            "bottom": 83.0,
+            "height_pct": 79.9,
+            "center_x": 47.0,
+            "center_y": 43.0
+          },
+          "eye_line_pct": 52.2,
+          "eye_to_chin_pct": 30.8,
+          "hair_top_pct": 3.1,
+          "chin_pct": 83.0,
+          "axis_offsets_pp": {
+            "eye_mid": 1.5,
+            "nose": 1.8,
+            "mouth": 2.3,
+            "chin": 2.8,
+            "face_center": 2.9,
+            "head_center": -3.0
+          },
+          "axis_delta_pp": 1.2
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=3.1 不在目标区间[5,10]（硬区间内）",
+          "下巴x偏+2.8pp",
+          "头中心y=43.0（目标44-51）"
+        ],
+        "note": "破面露脸带土（写轮眼+轮回眼），正面双眼、整头、居中；v3.1 未改（轻微提亮）；发顶 3.1%（源留白限制，P1）、下巴 x +2.8pp、头中心 y 43.0。"
+      },
+      "source_url_status": "verified: wide/obito/index.json",
+      "v1_sha256": "6dfb88840b3b11db1b54bbacaaab1519a3d9041603bf9e4fd7dac59fb0af1229"
+    },
+    {
+      "id": "madara",
+      "name_zh": "斑",
+      "name_en": "Madara Uchiha",
+      "file": "madara.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": null,
+      "mal_character_id": 53901,
+      "raw_size": [
+        1300,
+        891
+      ],
+      "crop_box": [
+        385,
+        0,
+        915,
+        530
+      ],
+      "resize": "512x512 from wide3/madara/madara_00.jpg crop(S=530px, x0=385, y0=0); scale 0.966x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch; brightness/contrast {'brightness': 1.14, 'contrast': 1.05}",
+      "source_site": "Bing 大图（高精度同人插画/绘制风，非官方截帧；URL/作者待补）",
+      "previous_file": "archive/fire-pre-task43/madara.jpg",
+      "sha256": "1d950270e4b8264c49803c38682142a9613e7f220ede299d4f220d076528a0fe",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "notes": " [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：活斑（红甲、写轮眼双眼），正面双眼、居中。v3 用 wide3/madara/madara_00 重裁 [385,0,530]：脸 39.0%、脸高 50.8%、头高 78.3%、下巴 80.8%、眼线 44.2%、眼→下巴 36.6%、roll 0；发顶 2.5%（源图上沿，P1 已知妥协）。来源为高精度同人插画/绘制风（非官方截帧），来源页/作者 URL 待补，无法排除 AI 绘制。；旧版归档 archive/fire-pre-task43/madara.jpg，v1 归档 archive/fire-v1-task43/madara.jpg]",
+      "previous_sha256": "fcda646ba9a35ad632a67543bd50e0a863c07feb24f712981cd01661a185f12a",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide3/madara/madara_00.jpg",
+        "source_url": null,
+        "source_url_status": "pending URL",
+        "crop_source_px": [
+          385,
+          0,
+          530
+        ],
+        "scale": 0.966,
+        "enhance": {
+          "brightness": 1.14,
+          "contrast": 1.05
+        },
+        "quality": 92,
+        "new_sha256": "1d950270e4b8264c49803c38682142a9613e7f220ede299d4f220d076528a0fe",
+        "v1_sha256": "f979b208101132e16d96bed28988c29f89b5566169f56e8f638f558542c4cf12",
+        "old_sha256": "fcda646ba9a35ad632a67543bd50e0a863c07feb24f712981cd01661a185f12a",
+        "old_file": "archive/fire-pre-task43/madara.jpg",
+        "v1_file": "archive/fire-v1-task43/madara.jpg",
+        "metrics": {
+          "eye_mid": [
+            52.6,
+            44.2
+          ],
+          "eyeL": [
+            43.7,
+            44.2
+          ],
+          "eyeR": [
+            61.5,
+            44.2
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            50.0,
+            58.0
+          ],
+          "mouth": [
+            50.5,
+            65.5
+          ],
+          "chin": [
+            49.6,
+            80.8
+          ],
+          "face_bbox": {
+            "left": 30.0,
+            "right": 69.0,
+            "top": 30,
+            "bottom": 80.8,
+            "width_pct": 39.0,
+            "height_pct": 50.8,
+            "center_x": 49.5
+          },
+          "head_contour": {
+            "left": 2,
+            "right": 98,
+            "top": 2.5,
+            "bottom": 80.8,
+            "height_pct": 78.3,
+            "center_x": 50.0,
+            "center_y": 41.6
+          },
+          "eye_line_pct": 44.2,
+          "eye_to_chin_pct": 36.6,
+          "hair_top_pct": 2.5,
+          "chin_pct": 80.8,
+          "axis_offsets_pp": {
+            "eye_mid": 2.6,
+            "nose": 0.0,
+            "mouth": 0.5,
+            "chin": -0.4,
+            "face_center": -0.5,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 3.0
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=2.5% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "脸宽=39.0 不在目标区间[42,50]（硬区间内）",
+          "眼中点=52.6（±2.5目标外）",
+          "头中心y=41.6（目标44-51）"
+        ],
+        "note": "活斑（红甲、写轮眼双眼），正面双眼、居中。v3 用 wide3/madara/madara_00 重裁 [385,0,530]：脸 39.0%、脸高 50.8%、头高 78.3%、下巴 80.8%、眼线 44.2%、眼→下巴 36.6%、roll 0；发顶 2.5%（源图上沿，P1 已知妥协）。来源为高精度同人插画/绘制风（非官方截帧），来源页/作者 URL 待补，无法排除 AI 绘制。"
+      },
+      "source_url_status": "pending URL",
+      "v1_sha256": "f979b208101132e16d96bed28988c29f89b5566169f56e8f638f558542c4cf12"
+    },
+    {
+      "id": "hashirama",
+      "name_zh": "柱间",
+      "name_en": "Hashirama Senju",
+      "file": "hashirama.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://images7.alphacoders.com/680/thumb-1920-680959.jpg",
+      "mal_character_id": 12464,
+      "raw_size": [
+        1920,
+        1080
+      ],
+      "crop_box": [
+        555,
+        165,
+        1290,
+        900
+      ],
+      "resize": "512x512 from wide/hashirama/hashirama_17.jpg crop(S=735px, x0=555, y0=165); scale 0.6966x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（AlphaCoders 动画截图）",
+      "previous_file": "archive/fire-pre-task43/hashirama.jpg",
+      "sha256": "331782b19a637e5f868273722d9ea072ade445b56a0e5afa69ce15c06b7e491e",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "notes": " [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 按新审计员鼬的坐标复裁：从 before 图缩放到 86%、脸部中心 x≈64.3%→50%；上下保持 50% 十字在鼻/脸带内；右侧留白为模糊背景] [task-40：用户要求柱间回调原版；恢复最初 512 原图；此前 36b 缩小/居中版归档 archive/fire-pre-task39/hashirama-blur.jpg。] [task-43/v3：活柱间（红甲/护额），正面整头、居中；v3 crop [555,165,735] 放大：脸 37.6%、脸高 38.4%（参考）、头高 79.6%、发顶 4.8%、下巴 84.4%、眼线 52.6%、眼→下巴 31.8%、roll -1.8；脸宽 37.6% 仍偏窄（P1）。；旧版归档 archive/fire-pre-task43/hashirama.jpg，v1 归档 archive/fire-v1-task43/hashirama.jpg]",
+      "previous_sha256": "818677cd5154601f50429628de7f91acd5fb5f9c767df7e4397eef9a5390314f",
+      "reframe": null,
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/hashirama/hashirama_17.jpg",
+        "source_url": "https://images7.alphacoders.com/680/thumb-1920-680959.jpg",
+        "source_url_status": "verified: wide/hashirama/index.json",
+        "crop_source_px": [
+          555,
+          165,
+          735
+        ],
+        "scale": 0.6966,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "331782b19a637e5f868273722d9ea072ade445b56a0e5afa69ce15c06b7e491e",
+        "v1_sha256": "f78710d34370c2961aee507006e1f93275eab9acd491e3cab31f7a023d4c826b",
+        "old_sha256": "818677cd5154601f50429628de7f91acd5fb5f9c767df7e4397eef9a5390314f",
+        "old_file": "archive/fire-pre-task43/hashirama.jpg",
+        "v1_file": "archive/fire-v1-task43/hashirama.jpg",
+        "metrics": {
+          "eye_mid": [
+            53.0,
+            52.6
+          ],
+          "eyeL": [
+            43.4,
+            52.9
+          ],
+          "eyeR": [
+            62.7,
+            52.3
+          ],
+          "single_eye": null,
+          "roll_deg": -1.8,
+          "nose": [
+            51.1,
+            64.8
+          ],
+          "mouth": [
+            51.1,
+            71.4
+          ],
+          "chin": [
+            51.1,
+            84.4
+          ],
+          "face_bbox": {
+            "left": 31.0,
+            "right": 68.6,
+            "top": 46.0,
+            "bottom": 84.4,
+            "width_pct": 37.6,
+            "height_pct": 38.4,
+            "center_x": 49.8
+          },
+          "head_contour": {
+            "left": 22.6,
+            "right": 76.0,
+            "top": 4.8,
+            "bottom": 84.4,
+            "height_pct": 79.6,
+            "center_x": 50.3,
+            "center_y": 44.6
+          },
+          "eye_line_pct": 52.6,
+          "eye_to_chin_pct": 31.8,
+          "hair_top_pct": 4.8,
+          "chin_pct": 84.4,
+          "axis_offsets_pp": {
+            "eye_mid": 3.0,
+            "nose": 1.1,
+            "mouth": 1.1,
+            "chin": 1.1,
+            "face_center": -0.2,
+            "head_center": 0.3
+          },
+          "axis_delta_pp": 1.9
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=4.8 不在目标区间[5,10]（硬区间内）",
+          "脸宽=37.6 不在目标区间[42,50]（硬区间内）",
+          "脸高(参考)=38.4%（遮额，仅参考）",
+          "眼中点=53.0（±2.5目标外）"
+        ],
+        "note": "活柱间（红甲/护额），正面整头、居中；v3 crop [555,165,735] 放大：脸 37.6%、脸高 38.4%（参考）、头高 79.6%、发顶 4.8%、下巴 84.4%、眼线 52.6%、眼→下巴 31.8%、roll -1.8；脸宽 37.6% 仍偏窄（P1）。"
+      },
+      "source_url_status": "verified: wide/hashirama/index.json",
+      "v1_sha256": "f78710d34370c2961aee507006e1f93275eab9acd491e3cab31f7a023d4c826b"
+    },
+    {
+      "id": "tsunade",
+      "name_zh": "纲手",
+      "name_en": "Tsunade",
+      "file": "tsunade.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": null,
+      "mal_character_id": 2767,
+      "raw_size": [
+        1481,
+        1080
+      ],
+      "crop_box": [
+        300,
+        0,
+        1200,
+        900
+      ],
+      "resize": "512x512 from wide3/tsunade/tsunade_00.jpg crop(S=900px, x0=300, y0=0); scale 0.5689x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（动画截图；wide3/tsunade 无 index，URL 待补）",
+      "variant": "full head with headroom",
+      "raw_sha256": "083eb9a4f7ad9aba36a05bd6043dab4f04e8e6c9ecff8eba03377a7e27142047",
+      "sha256": "77efa6e4881d7352c905726c58b20f8c91788077e4f67b40fce890efa02d7755",
+      "previous_file": "archive/fire-pre-task43/tsunade.jpg",
+      "previous_source_page": "https://myanimelist.net/character/2767/Tsunade",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/12/523646.jpg",
+      "previous_crop_box": [
+        0,
+        38,
+        450,
+        488
+      ],
+      "previous_sha256": "85dede2d55d8cbef7c20f2a29b2da921fe58b88ccceeb4d4cbd3dc293afa190d",
+      "notes": "用户反馈纲手头像顶得太靠上；改用同图组 523647（450x700），头脸居中后再加 4% 模糊头顶余量（task-19 P1 复验：头顶余量达标）。原 523646 版本归档 archive/tsunade-pre-task17.jpg；未加余量的中间版 archive/tsunade-pre-headroom.jpg。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 回退：新审计员鼬判定 before 原本居中/可接受（本轮误改低），恢复 before。] [task-43/v3：纲手（绿羽织/蓝椅/蓝天），正面双眼、整头；v3.1 换 wide3/tsunade/tsunade_00 crop [300,0,900]：脸 40.0%、脸高 58.0%、头高 83.5%、下巴 84.0%、眼线 46.6%、眼→下巴 37.4%、roll 0；发顶 0.5%（源顶切，P1 已知妥协）；高额头使脸高 58%（边界）。；旧版归档 archive/fire-pre-task43/tsunade.jpg，v1 归档 archive/fire-v1-task43/tsunade.jpg]",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide3/tsunade/tsunade_00.jpg",
+        "source_url": null,
+        "source_url_status": "pending URL",
+        "crop_source_px": [
+          300,
+          0,
+          900
+        ],
+        "scale": 0.5689,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "77efa6e4881d7352c905726c58b20f8c91788077e4f67b40fce890efa02d7755",
+        "v1_sha256": "aba64cc0ec1451df65e2dff411fb234494ad85dd06cb772b43e4dac226792b90",
+        "old_sha256": "85dede2d55d8cbef7c20f2a29b2da921fe58b88ccceeb4d4cbd3dc293afa190d",
+        "old_file": "archive/fire-pre-task43/tsunade.jpg",
+        "v1_file": "archive/fire-v1-task43/tsunade.jpg",
+        "metrics": {
+          "eye_mid": [
+            48.1,
+            46.6
+          ],
+          "eyeL": [
+            34.0,
+            46.6
+          ],
+          "eyeR": [
+            62.2,
+            46.6
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            50.0,
+            64.7
+          ],
+          "mouth": [
+            49.7,
+            71.9
+          ],
+          "chin": [
+            50.1,
+            84.0
+          ],
+          "face_bbox": {
+            "left": 27.0,
+            "right": 67.0,
+            "top": 26,
+            "bottom": 84.0,
+            "width_pct": 40.0,
+            "height_pct": 58.0,
+            "center_x": 47.0
+          },
+          "head_contour": {
+            "left": 3,
+            "right": 98,
+            "top": 0.5,
+            "bottom": 84.0,
+            "height_pct": 83.5,
+            "center_x": 50.0,
+            "center_y": 42.2
+          },
+          "eye_line_pct": 46.6,
+          "eye_to_chin_pct": 37.4,
+          "hair_top_pct": 0.5,
+          "chin_pct": 84.0,
+          "axis_offsets_pp": {
+            "eye_mid": -1.9,
+            "nose": 0.0,
+            "mouth": -0.3,
+            "chin": 0.1,
+            "face_center": -3.0,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 2.0
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=0.5% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "脸宽=40.0 不在目标区间[42,50]（硬区间内）",
+          "脸高=58.0 不在目标区间[46,54]（硬区间内）",
+          "头中心y=42.2（目标44-51）"
+        ],
+        "note": "纲手（绿羽织/蓝椅/蓝天），正面双眼、整头；v3.1 换 wide3/tsunade/tsunade_00 crop [300,0,900]：脸 40.0%、脸高 58.0%、头高 83.5%、下巴 84.0%、眼线 46.6%、眼→下巴 37.4%、roll 0；发顶 0.5%（源顶切，P1 已知妥协）；高额头使脸高 58%（边界）。"
+      },
+      "source_url_status": "pending URL",
+      "v1_sha256": "aba64cc0ec1451df65e2dff411fb234494ad85dd06cb772b43e4dac226792b90"
+    },
+    {
+      "id": "jiraiya",
+      "name_zh": "自来也",
+      "name_en": "Jiraiya",
+      "file": "jiraiya.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": null,
+      "mal_character_id": 2423,
+      "raw_size": [
+        1440,
+        1080
+      ],
+      "crop_box": [
+        276,
+        0,
+        1156,
+        880
+      ],
+      "resize": "512x512 from wide3/jiraiya/jiraiya_01.jpg crop(S=880px, x0=276, y0=0); scale 0.5818x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（动画截图；wide3/jiraiya 无 index，URL 待补）",
+      "previous_file": "archive/fire-pre-task43/jiraiya.jpg",
+      "sha256": "7221e664de8608c05440ca3853417a94dba830dfc97b242e5dd83c6ff30ad9f3",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "notes": " [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：自来也（油字护额/白毛/红脸纹/红羽织），正面整头、居中；v3.1 换 wide3/jiraiya/jiraiya_01 crop [276,0,880]：脸 39.0%、脸高 37.4%（参考）、头高 82.9%、下巴 83.4%、眼线 52.3%、眼→下巴 31.1%、roll 0；发顶 0.5%（源图白发贴顶，P1 已知妥协）。；旧版归档 archive/fire-pre-task43/jiraiya.jpg，v1 归档 archive/fire-v1-task43/jiraiya.jpg]",
+      "previous_sha256": "f22f56e14114ff681c50fc219bb229e274dc7e3d0c674b8138301a4ea004ef84",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide3/jiraiya/jiraiya_01.jpg",
+        "source_url": null,
+        "source_url_status": "pending URL（候选：media.animexnews.com Screenshot_20240805_174036.png 同场景，未确认同一文件）",
+        "crop_source_px": [
+          276,
+          0,
+          880
+        ],
+        "scale": 0.5818,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "7221e664de8608c05440ca3853417a94dba830dfc97b242e5dd83c6ff30ad9f3",
+        "v1_sha256": "c16857807f175b79aabbdd90a3549180e4c52861c7dd7c2876f49c4913b587e2",
+        "old_sha256": "f22f56e14114ff681c50fc219bb229e274dc7e3d0c674b8138301a4ea004ef84",
+        "old_file": "archive/fire-pre-task43/jiraiya.jpg",
+        "v1_file": "archive/fire-v1-task43/jiraiya.jpg",
+        "metrics": {
+          "eye_mid": [
+            51.3,
+            52.3
+          ],
+          "eyeL": [
+            36.9,
+            52.3
+          ],
+          "eyeR": [
+            65.7,
+            52.3
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            49.2,
+            65.4
+          ],
+          "mouth": [
+            49.2,
+            72.0
+          ],
+          "chin": [
+            48.8,
+            83.4
+          ],
+          "face_bbox": {
+            "left": 29.0,
+            "right": 68.0,
+            "top": 46,
+            "bottom": 83.4,
+            "width_pct": 39.0,
+            "height_pct": 37.4,
+            "center_x": 48.5
+          },
+          "head_contour": {
+            "left": 3,
+            "right": 97,
+            "top": 0.5,
+            "bottom": 83.4,
+            "height_pct": 82.9,
+            "center_x": 49.0,
+            "center_y": 42.0
+          },
+          "eye_line_pct": 52.3,
+          "eye_to_chin_pct": 31.1,
+          "hair_top_pct": 0.5,
+          "chin_pct": 83.4,
+          "axis_offsets_pp": {
+            "eye_mid": 1.3,
+            "nose": -0.8,
+            "mouth": -0.8,
+            "chin": -1.2,
+            "face_center": -1.5,
+            "head_center": -1.0
+          },
+          "axis_delta_pp": 2.5
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=0.5% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "脸高(参考)=37.4%（遮额，仅参考）",
+          "头中心y=42.0（目标44-51）"
+        ],
+        "note": "自来也（油字护额/白毛/红脸纹/红羽织），正面整头、居中；v3.1 换 wide3/jiraiya/jiraiya_01 crop [276,0,880]：脸 39.0%、脸高 37.4%（参考）、头高 82.9%、下巴 83.4%、眼线 52.3%、眼→下巴 31.1%、roll 0；发顶 0.5%（源图白发贴顶，P1 已知妥协）。"
+      },
+      "source_url_status": "pending URL（候选：media.animexnews.com Screenshot_20240805_174036.png 同场景，未确认同一文件）",
+      "v1_sha256": "c16857807f175b79aabbdd90a3549180e4c52861c7dd7c2876f49c4913b587e2"
+    },
+    {
+      "id": "itachi",
+      "name_zh": "鼬",
+      "name_en": "Itachi Uchiha",
+      "file": "itachi.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://vignette.wikia.nocookie.net/naruto/images/b/bb/Itachi.png/revision/latest?cb=20160125182202",
+      "mal_character_id": 14,
+      "raw_size": [
+        1440,
+        1080
+      ],
+      "crop_box": [
+        275,
+        0,
+        1205,
+        930
+      ],
+      "resize": "512x512 from wide/itachi2/itachi2_02.jpg crop(S=930px, x0=275, y0=0); scale 0.5505x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（Naruto Wiki/Fandom 截图）",
+      "previous_file": "archive/fire-pre-task43/itachi.jpg",
+      "sha256": "773a1873e50e2e5dfd9fffb404cf3f27f11c6a0dc16b5a7f9eb03a51b57f341d",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "notes": " [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-37 按用户微调：在 task-36b 版基础上缩放到 90%（脸约缩小 10%，57%×78%→51%×70%），并居中（中轴→50%）；四周为模糊补边] [task-38：用户要求鼬回调原版（撤销 37 的缩小/居中）；恢复 36b 已通过版。] [task-43/v3：宇智波鼬（晓袍/写轮眼），正面双眼、整头、蓝天背景；v3.1 未改；发顶 3.2%（源图限制，P1）、脸 34.0%（按像素复核；P0 窄）、头中心偏 -4.0pp。；旧版归档 archive/fire-pre-task43/itachi.jpg，v1 归档 archive/fire-v1-task43/itachi.jpg]",
+      "previous_sha256": "fb1c4726f3d694b99b5918cf291b089851f691600de26fce20369d78164de3f3",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/itachi2/itachi2_02.jpg",
+        "source_url": "https://vignette.wikia.nocookie.net/naruto/images/b/bb/Itachi.png/revision/latest?cb=20160125182202",
+        "source_url_status": "verified: wide/itachi2/index.json",
+        "crop_source_px": [
+          275,
+          0,
+          930
+        ],
+        "scale": 0.5505,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "773a1873e50e2e5dfd9fffb404cf3f27f11c6a0dc16b5a7f9eb03a51b57f341d",
+        "v1_sha256": "773a1873e50e2e5dfd9fffb404cf3f27f11c6a0dc16b5a7f9eb03a51b57f341d",
+        "old_sha256": "fb1c4726f3d694b99b5918cf291b089851f691600de26fce20369d78164de3f3",
+        "old_file": "archive/fire-pre-task43/itachi.jpg",
+        "v1_file": "archive/fire-v1-task43/itachi.jpg",
+        "metrics": {
+          "eye_mid": [
+            48.0,
+            48.5
+          ],
+          "eyeL": [
+            36.0,
+            48.5
+          ],
+          "eyeR": [
+            60.0,
+            48.5
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            50.0,
+            62.0
+          ],
+          "mouth": [
+            50.5,
+            69.0
+          ],
+          "chin": [
+            50.5,
+            84.0
+          ],
+          "face_bbox": {
+            "left": 31.5,
+            "right": 65.5,
+            "top": 40,
+            "bottom": 84.0,
+            "width_pct": 34.0,
+            "height_pct": 44.0,
+            "center_x": 48.5
+          },
+          "head_contour": {
+            "left": 10,
+            "right": 82,
+            "top": 3.2,
+            "bottom": 84.0,
+            "height_pct": 80.8,
+            "center_x": 46.0,
+            "center_y": 43.6
+          },
+          "eye_line_pct": 48.5,
+          "eye_to_chin_pct": 35.5,
+          "hair_top_pct": 3.2,
+          "chin_pct": 84.0,
+          "axis_offsets_pp": {
+            "eye_mid": -2.0,
+            "nose": 0.0,
+            "mouth": 0.5,
+            "chin": 0.5,
+            "face_center": -1.5,
+            "head_center": -4.0
+          },
+          "axis_delta_pp": 2.5
+        },
+        "verdict": "P0(FAIL)",
+        "issues": [
+          "脸宽=34.0 超出硬区间[36,52]"
+        ],
+        "warnings": [
+          "发顶=3.2 不在目标区间[5,10]（硬区间内）",
+          "头中心偏-4.0pp",
+          "头中心y=43.6（目标44-51）"
+        ],
+        "note": "宇智波鼬（晓袍/写轮眼），正面双眼、整头、蓝天背景；v3.1 未改；发顶 3.2%（源图限制，P1）、脸 34.0%（按像素复核；P0 窄）、头中心偏 -4.0pp。"
+      },
+      "source_url_status": "verified: wide/itachi2/index.json",
+      "v1_sha256": "773a1873e50e2e5dfd9fffb404cf3f27f11c6a0dc16b5a7f9eb03a51b57f341d"
+    },
+    {
+      "id": "hinata",
+      "name_zh": "雏田（成年 / 博人传时期，脸部居中版）",
+      "name_en": "Hinata Uzumaki (adult, Boruto era, face-centered)",
+      "file": "hinata.jpg",
+      "width": 512,
+      "height": 512,
+      "source_image": "https://vignette.wikia.nocookie.net/boruto/images/d/d9/Hinata_Uzumaki_Screenshot.png/revision/latest?cb=20170728033349",
+      "mal_character_id": 1555,
+      "raw_size": [
+        1040,
+        870
+      ],
+      "crop_box": [
+        205,
+        0,
+        845,
+        640
+      ],
+      "resize": "512x512 from wide/hanata2/hanata2_02.jpg crop(S=640px, x0=205, y0=0); scale 0.8x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "Bing 图片（Boruto Wiki/Fandom 截图）",
+      "variant": "adult / Boruto era (kept prior approved character/outfit; added headroom)",
+      "source_gallery": null,
+      "mal_character_page": "https://myanimelist.net/character/1555/Hinata_Hyuuga",
+      "raw_sha256": "8b9802330b0238d9ff6bb10f81be1b1a8115b74b980e45dbc08c675fc84327db",
+      "sha256": "6173fe520f5a99f4145081a73318b2f7cf5ca64abe5119abd8253f190d82f1c4",
+      "notes": "用户再次反馈雏田脸仍不在中间。此前只加了 5% 顶余量，但原图脸偏左上；本轮直接从旧 512 成图裁出脸部区域 (60,0,440,380) 使脸/眼居中，再加 4% 模糊头顶余量。仍为博人传成年造型。旧版归档 archive/hinata-boruto-padded.jpg 与更早 archive/hinata-boruto.jpg。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 按新审计员鼬的坐标复裁：从 before 图下移约 10%、右移约 6%（旧图脸偏上+偏左）；脸大小不变；顶部 10% 为模糊背景] [task-37 按用户微调：在 task-36b 版基础上整体下移 3%（用户：直接往下一点）；脸部尺寸不变；顶部为边缘延展模糊补边] [task-40：用户要求去掉马赛克/模糊边；改用 IGN 原始 1200×675 重新干净裁切（脸部居中、位置更低、无任何补边）；旧模糊版归档 archive/fire-pre-task40/hinata.jpg。] [task-40b：按鼬复审下移裁框（340×340），B_y 41.5→约49、更靠下/居中；仍无补边。] [task-42：用户指出雏田左右未居中，另请全新独立审查员小樱（sakura）专项审查；原双眼中心 53.8%（偏右 +3.8%）；按建议裁 (448,0,778,330)，预计眼/鼻/口/下巴/头轮廓均 ≤±1.8%，并略下移；仍无补边。] [task-43/v3：成年雏田（博人传紫卫衣，单人），正面双眼白眼、整头；v3.1 未改；发顶 4.5%、下巴 82.0%（hinata 实测 91 含颈领）、眼线 56.0%、脸 42.5%（按像素复核）、头中心 y 43.2。；旧版归档 archive/fire-pre-task43/hinata.jpg，v1 归档 archive/fire-v1-task43/hinata.jpg]",
+      "previous_file": "archive/fire-pre-task43/hinata.jpg",
+      "previous_source_page": "https://latam.ign.com/boruto/63521/naruto-hinata-tendra-una-nueva-apariencia-en-boruto",
+      "previous_source_image": "https://sm.ign.com/t/ign_latam/screenshot/default/hinata-2_wstf.1200.jpg",
+      "previous_crop_box": [
+        350,
+        0,
+        950,
+        600
+      ],
+      "previous_sha256": "f2835ca8b17001c7ccdbac290334c50e1b097dfeaaf0567f7b083b2c0932db0a",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "reframe": null,
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide/hanata2/hanata2_02.jpg",
+        "source_url": "https://vignette.wikia.nocookie.net/boruto/images/d/d9/Hinata_Uzumaki_Screenshot.png/revision/latest?cb=20170728033349",
+        "source_url_status": "verified: wide/hanata2/index.json",
+        "crop_source_px": [
+          205,
+          0,
+          640
+        ],
+        "scale": 0.8,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "6173fe520f5a99f4145081a73318b2f7cf5ca64abe5119abd8253f190d82f1c4",
+        "v1_sha256": "6173fe520f5a99f4145081a73318b2f7cf5ca64abe5119abd8253f190d82f1c4",
+        "old_sha256": "f2835ca8b17001c7ccdbac290334c50e1b097dfeaaf0567f7b083b2c0932db0a",
+        "old_file": "archive/fire-pre-task43/hinata.jpg",
+        "v1_file": "archive/fire-v1-task43/hinata.jpg",
+        "metrics": {
+          "eye_mid": [
+            50.0,
+            56.0
+          ],
+          "eyeL": [
+            37.0,
+            56.0
+          ],
+          "eyeR": [
+            63.0,
+            56.0
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            51.0,
+            68.0
+          ],
+          "mouth": [
+            52.0,
+            75.0
+          ],
+          "chin": [
+            52.0,
+            82.0
+          ],
+          "face_bbox": {
+            "left": 30.0,
+            "right": 72.5,
+            "top": 47,
+            "bottom": 82.0,
+            "width_pct": 42.5,
+            "height_pct": 35.0,
+            "center_x": 51.2
+          },
+          "head_contour": {
+            "left": 7,
+            "right": 93,
+            "top": 4.5,
+            "bottom": 82.0,
+            "height_pct": 77.5,
+            "center_x": 50.0,
+            "center_y": 43.2
+          },
+          "eye_line_pct": 56.0,
+          "eye_to_chin_pct": 26.0,
+          "hair_top_pct": 4.5,
+          "chin_pct": 82.0,
+          "axis_offsets_pp": {
+            "eye_mid": 0.0,
+            "nose": 1.0,
+            "mouth": 2.0,
+            "chin": 2.0,
+            "face_center": 1.2,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 2.0
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=4.5 不在目标区间[5,10]（硬区间内）",
+          "脸高(参考)=35.0%（遮额，仅参考）",
+          "眼线=56.0 不在目标区间[42,55]（硬区间内）",
+          "头中心y=43.2（目标44-51）"
+        ],
+        "note": "成年雏田（博人传紫卫衣，单人），正面双眼白眼、整头；v3.1 未改；发顶 4.5%、下巴 82.0%（hinata 实测 91 含颈领）、眼线 56.0%、脸 42.5%（按像素复核）、头中心 y 43.2。"
+      },
+      "source_url_status": "verified: wide/hanata2/index.json",
+      "v1_sha256": "6173fe520f5a99f4145081a73318b2f7cf5ca64abe5119abd8253f190d82f1c4"
+    },
+    {
+      "id": "hiruzen",
+      "name_zh": "三代火影（备用）",
+      "name_en": "Hiruzen Sarutobi",
+      "file": "hiruzen.jpg",
+      "width": 512,
+      "height": 512,
+      "source_page": "https://myanimelist.net/character/7571/Hiruzen_Sarutobi",
+      "source_image": "https://cdn.myanimelist.net/images/characters/2/68520.jpg",
+      "mal_character_id": 7571,
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        19,
+        225,
+        244
+      ],
+      "resize": "Lanczos to 512x512, top-biased square crop (no stretching)",
+      "source_site": "MyAnimeList (myanimelist.net)"
+    },
+    {
+      "id": "minato",
+      "name_zh": "波风水门（四代目火影）",
+      "name_en": "Minato Namikaze (Fourth Hokage)",
+      "file": "minato.jpg",
+      "width": 512,
+      "height": 512,
+      "variant": "Fourth Hokage (classic, Hokage cloak)",
+      "source_gallery": "https://myanimelist.net/character/2535/Minato_Namikaze/pictures",
+      "source_image": "https://cdn.myanimelist.net/images/characters/4/103625.jpg",
+      "mal_character_id": 2535,
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        0,
+        0,
+        225
+      ],
+      "resize": "restored-from-v1: 用户最终验收，见 archive/fire-v1-task43/minato.jpg（原 v1 由 raw/minato_raw.jpg crop [0,0,225] 生成）；sha e46d8b96…",
+      "source_site": "MyAnimeList",
+      "raw_sha256": "bf591540f631dd968ce0d01b35dbfd10ee002d5baae63c8d411362416c15f8b3",
+      "sha256": "e46d8b9634608d9063437438d0e5488be872cf592f34cd314630a7bf9e87585c",
+      "notes": "[task-43/final：用户最终验收，仅 Minato 恢复 v1 四代目火影白披风版（sha e46d8b96…）；其余 15 张保留]",
+      "added_at": "2026-12-19T11:23:00+08:00",
+      "previous_sha256": "257aac9e5815546b7b89e68aa4dfd4610d76a5923ca8729b6f1c377181c317ca",
+      "previous_file": "archive/fire-pre-task43/minato.jpg",
+      "updated_at": "2026-12-19T19:40:00+08:00",
+      "task": "task-43/final-acceptance",
+      "rework_v092": {
+        "version": "final-accepted",
+        "source_file": "archive/fire-v1-task43/minato.jpg",
+        "restored_from_v1": true,
+        "source_url": "https://cdn.myanimelist.net/images/characters/4/103625.jpg",
+        "source_url_status": "verified: candidates.json",
+        "crop_source_px": [
+          0,
+          0,
+          225
+        ],
+        "new_sha256": "e46d8b9634608d9063437438d0e5488be872cf592f34cd314630a7bf9e87585c",
+        "v1_sha256": "e46d8b9634608d9063437438d0e5488be872cf592f34cd314630a7bf9e87585c",
+        "old_sha256": "257aac9e5815546b7b89e68aa4dfd4610d76a5923ca8729b6f1c377181c317ca",
+        "note": "用户最终验收：四代目火影时期（白披风）版，恢复自 v1；其余 15 张按用户确认保留；guy 未动。"
+      },
+      "source_url_status": "verified: candidates.json；用户验收版=v1（四代目火影/白披风）",
+      "v1_sha256": "e46d8b9634608d9063437438d0e5488be872cf592f34cd314630a7bf9e87585c",
+      "source_page": "https://myanimelist.net/character/2535/Minato_Namikaze"
+    },
+    {
+      "id": "orochimaru",
+      "name_zh": "大蛇丸",
+      "name_en": "Orochimaru",
+      "file": "orochimaru.jpg",
+      "width": 512,
+      "height": 512,
+      "variant": "classic adult Orochimaru",
+      "source_gallery": "https://myanimelist.net/character/2455/Orochimaru/pictures",
+      "source_image": "https://vignette.wikia.nocookie.net/naruto/images/1/14/Orochimaru_Infobox.png/revision/latest?cb=20150925223113",
+      "mal_character_id": 2455,
+      "raw_size": [
+        1424,
+        1076
+      ],
+      "raw_format": "PNG",
+      "raw_note": "MAL CDN URL 以 .jpg 结尾但实际返回 PNG（225x350）",
+      "crop_box": [
+        243,
+        0,
+        1143,
+        900
+      ],
+      "resize": "512x512 from wide3/orochimaru/orochimaru_01.jpg crop(S=900px, x0=243, y0=0); scale 0.5689x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch; brightness/contrast {'brightness': 1.18, 'contrast': 1.06}",
+      "source_site": "Bing 图片（Naruto Wiki/Fandom 截图）",
+      "raw_sha256": "21193ca44ec84de6598db54107cbdf68e72d9331ab231c9d57368371172373f8",
+      "sha256": "234a32aadb30d9040cfb3a6cf9765499f5d7822a9bcb71a635569ca8f5e11e55",
+      "notes": "用户反馈大蛇丸脸偏右不在中间；从旧 512 成图裁出脸部 (172,30,512,370) 居中，并加 4% 模糊头顶余量；经典成年造型不变。旧版归档 archive/orochimaru-pre-task20.jpg。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 按新审计员鼬的坐标复裁：从 before 图缩放到 90%、右移约 11%、上移约 5%（旧图脸偏左+偏低）；左侧/底部为模糊背景] [task-37 按用户微调：在 task-36b 版基础上整体右移 3%、下移 3%（用户：还要再往右一点、再往下一点）；脸部尺寸不变；左侧/顶部为边缘延展模糊补边] [task-40：用户要求去掉马赛克、并让大蛇丸再往下/更居中；原 MAL 225×350 原图无足够留白，改用可干净裁切的经典成年大蛇丸正脸源（白脸、黑长发、金蛇瞳、深色衣领；无补边）；旧模糊版归档 archive/fire-pre-task40/orochimaru.jpg。] [task-43/v3：经典成年大蛇丸（长发/紫眼影/高领），正面双眼、明亮紫底；v3.1 换 wide3/orochimaru/orochimaru_01 + 提亮 1.18/1.06，crop [243,0,900]：脸 31.6%（P0，全组最窄）、头高 85.1%、下巴 85.6%、发顶 0.5%（源顶切）、眼线 45.5%、眼→下巴 40.0%。该源脸/头比 0.37，整头下最大只能到 ~32%（再放大就切下巴），无“整头+正脸双眼+脸≥36%”可用源。；旧版归档 archive/fire-pre-task43/orochimaru.jpg，v1 归档 archive/fire-v1-task43/orochimaru.jpg]",
+      "added_at": "2026-12-19T11:23:00+08:00",
+      "previous_file": "archive/fire-pre-task43/orochimaru.jpg",
+      "previous_source_page": "https://myanimelist.net/character/2455/Orochimaru",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/15/40680.jpg",
+      "previous_crop_box": [
+        0,
+        0,
+        225,
+        225
+      ],
+      "previous_sha256": "b62ec2969de8ddf7f2f39f9319ff5edb7919d1990ba008c7455c5cb0bd960718",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "reframe": null,
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "wide3/orochimaru/orochimaru_01.jpg",
+        "source_url": "https://vignette.wikia.nocookie.net/naruto/images/1/14/Orochimaru_Infobox.png/revision/latest?cb=20150925223113",
+        "source_url_status": "verified: wide3/orochimaru/orochimaru_01 与 wide/orochimaru/orochimaru_00 字节一致（index.json）",
+        "crop_source_px": [
+          243,
+          0,
+          900
+        ],
+        "scale": 0.5689,
+        "enhance": {
+          "brightness": 1.18,
+          "contrast": 1.06
+        },
+        "quality": 92,
+        "new_sha256": "234a32aadb30d9040cfb3a6cf9765499f5d7822a9bcb71a635569ca8f5e11e55",
+        "v1_sha256": "81ab676c26801d5455a6c808e62e915a2651b4b20698d37caf68bbcac5fb450e",
+        "old_sha256": "b62ec2969de8ddf7f2f39f9319ff5edb7919d1990ba008c7455c5cb0bd960718",
+        "old_file": "archive/fire-pre-task43/orochimaru.jpg",
+        "v1_file": "archive/fire-v1-task43/orochimaru.jpg",
+        "metrics": {
+          "eye_mid": [
+            51.2,
+            45.5
+          ],
+          "eyeL": [
+            40.5,
+            45.8
+          ],
+          "eyeR": [
+            62.0,
+            45.3
+          ],
+          "single_eye": null,
+          "roll_deg": -1.3,
+          "nose": [
+            49.9,
+            63.0
+          ],
+          "mouth": [
+            50.8,
+            70.3
+          ],
+          "chin": [
+            50.8,
+            85.6
+          ],
+          "face_bbox": {
+            "left": 35.0,
+            "right": 66.6,
+            "top": 22,
+            "bottom": 85.6,
+            "width_pct": 31.6,
+            "height_pct": 63.6,
+            "center_x": 50.8
+          },
+          "head_contour": {
+            "left": 8,
+            "right": 98,
+            "top": 0.5,
+            "bottom": 85.6,
+            "height_pct": 85.1,
+            "center_x": 50.0,
+            "center_y": 43.0
+          },
+          "eye_line_pct": 45.5,
+          "eye_to_chin_pct": 40.0,
+          "hair_top_pct": 0.5,
+          "chin_pct": 85.6,
+          "axis_offsets_pp": {
+            "eye_mid": 1.2,
+            "nose": -0.1,
+            "mouth": 0.8,
+            "chin": 0.8,
+            "face_center": 0.8,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 1.4
+        },
+        "verdict": "P0(FAIL)",
+        "issues": [
+          "脸宽=31.6 超出硬区间[36,52]"
+        ],
+        "warnings": [
+          "发顶=0.5% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "头高=85.1 不在目标区间[72,84]（硬区间内）",
+          "脸高(参考)=63.6%（遮额，仅参考）",
+          "眼→下巴=40.0 不在目标区间[26,38]（硬区间内）",
+          "头中心y=43.0（目标44-51）"
+        ],
+        "note": "经典成年大蛇丸（长发/紫眼影/高领），正面双眼、明亮紫底；v3.1 换 wide3/orochimaru/orochimaru_01 + 提亮 1.18/1.06，crop [243,0,900]：脸 31.6%（P0，全组最窄）、头高 85.1%、下巴 85.6%、发顶 0.5%（源顶切）、眼线 45.5%、眼→下巴 40.0%。该源脸/头比 0.37，整头下最大只能到 ~32%（再放大就切下巴），无“整头+正脸双眼+脸≥36%”可用源。"
+      },
+      "source_url_status": "verified: wide3/orochimaru/orochimaru_01 与 wide/orochimaru/orochimaru_00 字节一致（index.json）",
+      "v1_sha256": "81ab676c26801d5455a6c808e62e915a2651b4b20698d37caf68bbcac5fb450e"
+    },
+    {
+      "id": "pain",
+      "name_zh": "天道佩恩（佩恩）",
+      "name_en": "Tendo Pain (Deva Path, Yahiko)",
+      "file": "pain.jpg",
+      "width": 512,
+      "height": 512,
+      "variant": "Deva Path / Tendo Pain, full head + headroom",
+      "source_gallery": "https://myanimelist.net/character/3180/Pain/pictures",
+      "source_image": "https://k.sinaimg.cn/n/sinakd10116/345/w1024h921/20200417/28e5-iskepxt0513536.jpg/w700d1q75cms.jpg",
+      "mal_character_id": 3180,
+      "raw_size": [
+        700,
+        630
+      ],
+      "crop_box": [
+        39,
+        0,
+        669,
+        630
+      ],
+      "resize": "512x512 from raw/pain_raw.jpg crop(S=630px, x0=39, y0=0); scale 0.8127x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "source_site": "旧任务同源图（新浪图库，700×630 JPEG）",
+      "raw_sha256": "d4027f6740fb9552631a8de4a7f3ed576df8ad1be11cf389de276e23ddfa9d91",
+      "sha256": "c92207f6bdfcc8b0833ead180d5cf88cad929829d22425b7e5e20fb51fb609bc",
+      "notes": "用户反馈佩恩头像顶得太靠上/过紧；改为整头 + 头顶留白（约 3.5% 模糊余量）的正面天道佩恩，橙发/轮回眼/划痕护额/黑红晓袍完整。原紧裁图归档 archive/pain-pre-task17.jpg。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-36b 回退：新审计员鼬判定 before 原本居中/可接受（本轮误改低），恢复 before。] [task-43/v3：天道佩恩（橙发/护额/轮回眼）；v3.1 按 hinata 复核改 raw/pain_raw.jpg crop [39,0,630]（原 [57,0,595] 实测 chin 88.3）：脸 46.4%、脸高 41.5%（参考）、头高 79.9%、下巴 81.2%、眼线 43.7%、眼→下巴 37.5%、roll 0、轴 48.0/49.4/50.3/49.4 → P1（发顶 1.3% 源图发尖贴顶被切，按已知妥协计 P1；头中心 y 41.2）。；旧版归档 archive/fire-pre-task43/pain.jpg，v1 归档 archive/fire-v1-task43/pain.jpg]",
+      "added_at": "2026-12-19T11:23:00+08:00",
+      "previous_file": "archive/fire-pre-task43/pain.jpg",
+      "previous_source_page": "https://myanimelist.net/character/3180/Pain",
+      "previous_source_image": "https://cdn.myanimelist.net/images/characters/8/73473.jpg",
+      "previous_crop_box": [
+        0,
+        0,
+        225,
+        225
+      ],
+      "previous_sha256": "706039c04e041ba86d0d36ae6505ac26d79c5d8dc1a03fe4d3c81c31dead4171",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "raw/pain_raw.jpg",
+        "source_url": "https://k.sinaimg.cn/n/sinakd10116/345/w1024h921/20200417/28e5-iskepxt0513536.jpg/w700d1q75cms.jpg",
+        "source_url_status": "verified: 回抓 367638B JPEG 700×630，sha d4027f6740fb == raw/pain_raw.jpg",
+        "crop_source_px": [
+          39,
+          0,
+          630
+        ],
+        "scale": 0.8127,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "c92207f6bdfcc8b0833ead180d5cf88cad929829d22425b7e5e20fb51fb609bc",
+        "v1_sha256": "8bba31ca7be2e11a7fb550a0278cca4c694954dc156f84d4803063f7a7531c4a",
+        "old_sha256": "706039c04e041ba86d0d36ae6505ac26d79c5d8dc1a03fe4d3c81c31dead4171",
+        "old_file": "archive/fire-pre-task43/pain.jpg",
+        "v1_file": "archive/fire-v1-task43/pain.jpg",
+        "metrics": {
+          "eye_mid": [
+            48.0,
+            43.7
+          ],
+          "eyeL": [
+            35.4,
+            43.7
+          ],
+          "eyeR": [
+            60.6,
+            43.7
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            49.4,
+            59.5
+          ],
+          "mouth": [
+            50.3,
+            66.2
+          ],
+          "chin": [
+            49.4,
+            81.2
+          ],
+          "face_bbox": {
+            "left": 26.8,
+            "right": 73.2,
+            "top": 39.7,
+            "bottom": 81.2,
+            "width_pct": 46.4,
+            "height_pct": 41.5,
+            "center_x": 50.0
+          },
+          "head_contour": {
+            "left": 15.7,
+            "right": 85.9,
+            "top": 1.3,
+            "bottom": 81.2,
+            "height_pct": 79.9,
+            "center_x": 50.0,
+            "center_y": 41.2
+          },
+          "eye_line_pct": 43.7,
+          "eye_to_chin_pct": 37.5,
+          "hair_top_pct": 1.3,
+          "chin_pct": 81.2,
+          "axis_offsets_pp": {
+            "eye_mid": -2.0,
+            "nose": -0.6,
+            "mouth": 0.3,
+            "chin": -0.6,
+            "face_center": 0.0,
+            "head_center": 0.0
+          },
+          "axis_delta_pp": 2.3
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=1.3% 贴/切源图顶边（lead 已知妥协，整头其余完整）",
+          "头中心y=41.2（目标44-51）"
+        ],
+        "note": "天道佩恩（橙发/护额/轮回眼）；v3.1 按 hinata 复核改 raw/pain_raw.jpg crop [39,0,630]（原 [57,0,595] 实测 chin 88.3）：脸 46.4%、脸高 41.5%（参考）、头高 79.9%、下巴 81.2%、眼线 43.7%、眼→下巴 37.5%、roll 0、轴 48.0/49.4/50.3/49.4 → P1（发顶 1.3% 源图发尖贴顶被切，按已知妥协计 P1；头中心 y 41.2）。"
+      },
+      "source_url_status": "verified: 回抓 367638B JPEG 700×630，sha d4027f6740fb == raw/pain_raw.jpg",
+      "v1_sha256": "8bba31ca7be2e11a7fb550a0278cca4c694954dc156f84d4803063f7a7531c4a"
+    },
+    {
+      "id": "tobirama",
+      "name_zh": "千手扉间（二代火影）",
+      "name_en": "Tobirama Senju (Second Hokage)",
+      "file": "tobirama.jpg",
+      "width": 512,
+      "height": 512,
+      "source_page": "https://myanimelist.net/character/12465/Tobirama_Senju",
+      "source_gallery": "https://myanimelist.net/character/12465/Tobirama_Senju/pictures",
+      "source_image": "https://cdn.myanimelist.net/images/characters/9/103799.jpg",
+      "mal_character_id": 12465,
+      "source_site": "MyAnimeList",
+      "raw_size": [
+        225,
+        350
+      ],
+      "crop_box": [
+        14,
+        4,
+        224,
+        214
+      ],
+      "resize": "512x512 from raw/tobirama_raw.jpg crop(S=210px, x0=14, y0=4); scale 2.4381x; Lanczos + UnsharpMask; JPEG q92; no padding/stretch",
+      "variant": "Tobirama Senju, full head (MAL 103799)",
+      "raw_sha256": "9eddf188016027ff07062cbe463d42a5e02a771f76bcd9e70fc55714b0801419",
+      "sha256": "b8e984665b9fd9aa0961f7f34a2c6cfcd2323d40db3313bd868528d55adca965",
+      "notes": "新增角色（用户指定“千手扉间/二代火影、柱间之弟”）；白发刺猬头、红眼、护额、白毛领、蓝甲；整头居中，并加 5% 模糊头顶余量（task-19 P1 复验：防止白发贴顶）。未加余量的中间版 archive/tobirama-pre-headroom.jpg。备选 TV Tokyo chara_24 / MAL 293367。 [task-36 重新居中：此前十字多落在下巴/脖子或脸偏侧；本轮从上一版裁切使脸部中心（眼-鼻-口-下巴）落到画布 50%±5%，凯按全身构图保持不动。] [task-43/v3：二代目（白毛/护额/蓝甲），正面整头；v3 crop [14,4,210]（裁掉源顶 3px 蓝边；hinata 复核 y=0–1.5 仍有细蓝紫线，P1 残留）：脸 40.0%、脸高 45.0%、头高 75.2%、发顶 3.8%、下巴 79.0%、眼线 45.7%、眼→下巴 33.3%、roll 0；头中心 y 41.4。；旧版归档 archive/fire-pre-task43/tobirama.jpg，v1 归档 archive/fire-v1-task43/tobirama.jpg]",
+      "added_at": "2026-12-19T13:10:00+08:00",
+      "previous_sha256": "6e8ef87f735ccb5f414af83356d41a2cfcd7f77de73e327988c28ab02cb48173",
+      "previous_file": "archive/fire-pre-task43/tobirama.jpg",
+      "updated_at": "2026-12-19T18:42:00+08:00",
+      "task": "task-43/v3",
+      "rework_v092": {
+        "version": "v3",
+        "source_file": "raw/tobirama_raw.jpg",
+        "source_url": "https://cdn.myanimelist.net/images/characters/9/103799.jpg",
+        "source_url_status": "verified: candidates.json",
+        "crop_source_px": [
+          14,
+          4,
+          210
+        ],
+        "scale": 2.4381,
+        "enhance": {},
+        "quality": 92,
+        "new_sha256": "b8e984665b9fd9aa0961f7f34a2c6cfcd2323d40db3313bd868528d55adca965",
+        "v1_sha256": "f0889d0a8f7481f997c8c9e6a302e62068adb89f5d34f52eac00be287de804eb",
+        "old_sha256": "6e8ef87f735ccb5f414af83356d41a2cfcd7f77de73e327988c28ab02cb48173",
+        "old_file": "archive/fire-pre-task43/tobirama.jpg",
+        "v1_file": "archive/fire-v1-task43/tobirama.jpg",
+        "metrics": {
+          "eye_mid": [
+            49.8,
+            45.7
+          ],
+          "eyeL": [
+            32.4,
+            45.7
+          ],
+          "eyeR": [
+            67.1,
+            45.7
+          ],
+          "single_eye": null,
+          "roll_deg": 0.0,
+          "nose": [
+            49.5,
+            60.0
+          ],
+          "mouth": [
+            51.4,
+            66.7
+          ],
+          "chin": [
+            50.5,
+            79.0
+          ],
+          "face_bbox": {
+            "left": 30.0,
+            "right": 70.0,
+            "top": 34,
+            "bottom": 79.0,
+            "width_pct": 40.0,
+            "height_pct": 45.0,
+            "center_x": 50.0
+          },
+          "head_contour": {
+            "left": 2,
+            "right": 96,
+            "top": 3.8,
+            "bottom": 79.0,
+            "height_pct": 75.2,
+            "center_x": 48.6,
+            "center_y": 41.4
+          },
+          "eye_line_pct": 45.7,
+          "eye_to_chin_pct": 33.3,
+          "hair_top_pct": 3.8,
+          "chin_pct": 79.0,
+          "axis_offsets_pp": {
+            "eye_mid": -0.2,
+            "nose": -0.5,
+            "mouth": 1.4,
+            "chin": 0.5,
+            "face_center": 0.0,
+            "head_center": -1.4
+          },
+          "axis_delta_pp": 1.6
+        },
+        "verdict": "P1",
+        "issues": [],
+        "warnings": [
+          "发顶=3.8 不在目标区间[5,10]（硬区间内）",
+          "下巴=79.0 不在目标区间[80,86]（硬区间内）",
+          "头中心y=41.4（目标44-51）"
+        ],
+        "note": "二代目（白毛/护额/蓝甲），正面整头；v3 crop [14,4,210]（裁掉源顶 3px 蓝边；hinata 复核 y=0–1.5 仍有细蓝紫线，P1 残留）：脸 40.0%、脸高 45.0%、头高 75.2%、发顶 3.8%、下巴 79.0%、眼线 45.7%、眼→下巴 33.3%、roll 0；头中心 y 41.4。"
+      },
+      "source_url_status": "verified: candidates.json",
+      "v1_sha256": "f0889d0a8f7481f997c8c9e6a302e62068adb89f5d34f52eac00be287de804eb"
+    },
+    {
+      "id": "guy",
+      "name_zh": "死门凯（迈特凯）",
+      "name_en": "Might Guy (Gate of Death)",
+      "file": "guy.jpg",
+      "width": 512,
+      "height": 512,
+      "source_page": "http://mbd.baidu.com/newspage/data/dtlandingsuper?nid=dt_3742706249933132224",
+      "source_image": "https://img2.baidu.com/it/u=1447362447,1509708823&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "source_site": "百度图库缓存 mbd.baidu.com（360 图搜「板绘迈特凯死门」；同图亦见 TV Tokyo 官方 chara_15 成年凯作为造型备选）",
+      "raw_size": [
+        500,
+        500
+      ],
+      "crop_box": [
+        0,
+        0,
+        500,
+        500
+      ],
+      "resize": "512 canvas with 5% blurred headroom, original 500x500 artwork scaled to fit (no stretching), JPEG q90",
+      "variant": "Gate of Death / Eight Gates (red skin, red hair, red aura; fan/board art)",
+      "raw_sha256": "bff9e6e446742c998735c19ebba1c7cd8ba533a98de2fdb716e5e0f0ec0b8ff2",
+      "sha256": "3138e067328d233b8c8024bf31710988f154e4446cc604ffbf51644e178872f4",
+      "notes": "新增角色（用户指定“死门凯”）；红发红肤/白眼/红气焰的八门死门形态，板绘风格；无文字/水印。为留头顶余量，在 512 画布上加了 5% 模糊气焰余量。若要求官方干净图，可用 TV Tokyo chara_15_1 成年凯（非八门）替换。",
+      "added_at": "2026-12-19T13:10:00+08:00",
+      "rework_v092": {
+        "unchanged": true,
+        "sha256": "3138e067328d233b8c8024bf31710988f154e4446cc604ffbf51644e178872f4",
+        "note": "全身照例外，不重裁不改文件"
+      }
+    }
+  ],
+  "audit": {
+    "auditor": "itachi (鼬，新独立审计员)",
+    "independent": true,
+    "old_audits": "pain/kakashi 作废",
+    "final": "task-40b 复验：4 张无补边；16 张居中合格 + 柱间用户例外；放行",
+    "files": "fire-audit-itachi/audit-final.md, final-annotated.jpg, final/"
+  },
+  "hinata_audit": {
+    "auditor": "sakura (小樱，全新独立专项审查员)",
+    "scope": "仅雏田一张；未参考鼬/旧审计",
+    "before": "双眼中心 53.8%，偏右 3.8%/19.6px；左右眼到边 175.9 vs 136.2（差 39.7px）",
+    "after": "双眼中心 50.04%；左右眼到边 153.2 vs 152.8（差 0.4px）；鼻 49.4/口 49.2/下巴 50.6/头 50.8；全部 ≤±1.9%",
+    "vertical": "眼线 28.3→29.2、下巴 84.0→86.5（下移 0.9–2.5%）",
+    "files": "hinata-audit-sakura/before-after-sakura.jpg, audit-before.md, audit-after.md, after-annotated.jpg"
+  },
+  "rework_v092": {
+    "version": "final-accepted",
+    "task": "task-43",
+    "gate": "lead 18:17 final gate / shikamaru spec v1.3 §8 / lead 18:50, 18:57, 19:15 rulings / sasuke + kakashi reviews",
+    "previews": [
+      "avatar-rework-20261219/preview/contact-sheet.jpg",
+      "avatar-rework-20261219/preview/panel-40px.png",
+      "avatar-rework-20261219/preview/before-after.jpg",
+      "avatar-rework-20261219/preview/metrics.json",
+      "avatar-rework-20261219/preview/metrics.md",
+      "avatar-rework-20261219/preview/crop-sources.json"
+    ],
+    "tools": "avatar-rework-20261219/tools/ (rework.py, landmarks.json, measure.py, audit_sheet.py, panel_preview.py, before_after.py, apply_v3.py)",
+    "guy_unchanged": true,
+    "guy_sha256": "3138e067328d233b8c8024bf31710988f154e4446cc604ffbf51644e178872f4",
+    "verdicts": {
+      "naruto": "P1",
+      "shikamaru": "P1",
+      "minato": "用户验收（恢复 v1 四代目白披风版）",
+      "sasuke": "P1",
+      "kakashi": "P0(FAIL)",
+      "madara": "P1",
+      "hashirama": "P1",
+      "tobirama": "P1",
+      "obito": "P1",
+      "orochimaru": "P0(FAIL)",
+      "jiraiya": "P1",
+      "itachi": "P0(FAIL)",
+      "sakura": "P1",
+      "tsunade": "P1",
+      "pain": "P1",
+      "hinata": "P1"
+    },
+    "changed_vs_v1": [
+      "naruto",
+      "sasuke",
+      "kakashi",
+      "madara",
+      "hashirama",
+      "tobirama",
+      "orochimaru",
+      "jiraiya",
+      "sakura",
+      "tsunade",
+      "pain"
+    ],
+    "unchanged_vs_v1": [
+      "shikamaru",
+      "minato",
+      "obito",
+      "itachi",
+      "hinata"
+    ],
+    "known_compromises": [
+      "**发顶贴/切源图顶边（源图本身 y=0 已切，无法裁切补出留白）**：sasuke 0.5%、madara 2.5%、orochimaru 0.5%、jiraiya 0.5%、tsunade 0.5%、minato 0.5%、pain 1.3%、kakashi 2.1%。其中 sasuke/madara/jiraiya/tsunade/pain 经 lead 裁决按已知妥协计 P1；minato/kakashi/orochimaru 另有硬项 P0（轴偏/头中心/脸宽），其发顶亦按已知妥协记录。sakura 7.4%、naruto 5.0% 已达标。",
+      "sasuke：白底成年佐助（sasuke6_00，[391,0,1080]）；发顶源切 0.5%（P1）；实测脸 47.3/头高 82.5/下巴 83.0/眼→下巴 37.2/roll -1.8/Δ3.6；sasuke_04 经 hinata 复核为大特写（chin 90.5/头高 90.5/e2c 44.5）已弃；sasuke 复核提示画风偏忍战期、非 Boruto 造型。",
+      "madara：高精度同人插画/绘制风（非官方截帧，来源页/作者 URL 待补，无法排除 AI 绘制）；发顶 2.5%；脸 39%（窄 P1）；头中心 y 41.6、眼中点 +2.6pp。",
+      "kakashi：官方截图 kakashi_00；发顶 2.1%（源顶切）；头发右侧尖偏长致头中心 62%（+12pp，硬项不过）、头中心 y 40.5；307805（顶 0 平切）、kakashi_18（眼线 66%）、kakashi_14（脸约 55%）均已实测排除。",
+      "orochimaru：脸 31.6%（P0，全组最窄）+ 发顶 0.5%；已提亮 1.18/1.06；无“整头+正脸双眼+脸≥36%”可用源。",
+      "itachi：脸 34.0%（P0 窄）+ 发顶 3.2% + 头中心偏 -4pp；主发顶留白受源图限制。",
+      "minato：按 lead 用 minato_00；源图发顶切 0.5%、源图轻微偏转（眼→下巴轴 Δ7.2pp，眼线 43.5、下巴 79.6）；若不接受，可回退 raw 103625（发顶主 8%/外尖 2.5、Δ3.8、脸 42%、眼线 51.2、下巴 83%）。",
+      "pain：按 lead 用 pain_raw；脸 49.1%/眼线 46.2/轴居中/roll 0 均达标，仅发顶 1.3%（源图发尖贴顶切）。pain_07 为整头但脸 35%/眼线 57%。",
+      "hashirama 37.6%、tobirama 40.0%、jiraiya 39.0%、madara 39.0% 窄脸 P1（tobirama 原象 40 已复核）；tsunade 脸高 58%（高额头）；shikamaru 脸高 40.5（发际高）。",
+      "来源 URL：6 张待补（minato、sasuke、kakashi、madara、jiraiya、tsunade；wide2/wide3/wide6 无 index）；其余 10 张已有可核 URL（naruto、shikamaru、hashirama、tobirama、obito、orochimaru、itachi、sakura、hinata、pain）。",
+      "历史旧版归档：archive/fire-pre-task43/（task-43 前原始 17 张）；archive/fire-v1-task43/（v1 16 张，18:30 落盘版）。"
+    ],
+    "source_url_pending": [
+      "minato",
+      "sasuke",
+      "kakashi",
+      "madara",
+      "jiraiya",
+      "tsunade"
+    ],
+    "final_acceptance": {
+      "date": "2026-12-19",
+      "minato_restored_from_v1": true,
+      "minato_sha256": "e46d8b9634608d9063437438d0e5488be872cf592f34cd314630a7bf9e87585c",
+      "others_kept": 15,
+      "guy_unchanged": true,
+      "note": "用户最终验收（2026-12-19）：本次停止迭代；仅 Minato 恢复四代目火影时期（白披风，archive/fire-v1-task43/minato.jpg，sha e46d8b963460…）；其余 15 张按用户确认保留；guy 未动。"
+    }
+  }
+}

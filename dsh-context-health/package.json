@@ -1,0 +1,57 @@
+{
+  "name": "@local/dsh-context-health",
+  "version": "1.4.0",
+  "private": true,
+  "description": "在输入框下方显示上下文健康提醒（健康/留意/警戒/新会话）与按压缩轮数校准的健康分，点开可看已用/窗口、对话消息、压缩和交接提示（不会自动发送）。",
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "context",
+    "上下文",
+    "上下文健康",
+    "提醒"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "fold.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "test"
+  ],
+  "scripts": {
+    "check": "node --check index.js && node --check fold.js && node --check client.js",
+    "test": "node --test test/fold.test.mjs test/manifest.test.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.2 || >=3.18.6-alpha.2 <4.0.0"
+  }
+}

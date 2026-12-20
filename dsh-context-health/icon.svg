@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Context health">
+  <!-- Context window (ring) with a heartbeat inside: health of the current context. -->
+  <circle cx="18" cy="18" r="9.6" fill="none" stroke="#3F7FBF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M11.6 18.2h3.2l1.7-4.4 2.7 8.6 1.9-4.2h3.3" fill="none" stroke="#E39A2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-turn-notify
+      name: '@local/dsh-turn-notify'
+      config:
+        maxChars: 50
+        idleSeconds: 180

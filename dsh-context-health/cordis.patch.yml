@@ -1,0 +1,5 @@
+# Bundle patch: inserts the Host row. The `dsh.client` manifest loads client.js
+# in the Web app, where the pill and alert register into conversation slots.
+- insert:
+    - id: dsh-context-health
+      name: '@local/dsh-context-health'
