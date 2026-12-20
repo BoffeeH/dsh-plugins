@@ -132,14 +132,27 @@
         "zh": "个人配置同步"
       },
       "description": {
-        "en": "Compare this computer with a public config repository and restore plugins and settings.",
-        "zh": "对比这台电脑和公开配置仓库，按你的选择恢复插件与设置。"
+        "en": "Compare this computer with your cloud configuration and restore plugins and settings.",
+        "zh": "对比这台电脑和云端配置，按你的选择恢复插件与设置。"
       },
       "repository": {
         "url": "https://github.com/BoffeeH/dsh-plugins",
         "directory": "dsh-config-sync"
       },
       "versions": [
+        {
+          "version": "0.6.0",
+          "publishTimestamp": 1797792507,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "bd67fa6ac0d7fc32461049ce118bf1c4224783af",
+            "path": "dsh-config-sync"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
         {
           "version": "0.5.5",
           "publishTimestamp": 1797788644,
