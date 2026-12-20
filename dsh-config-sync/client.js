@@ -19,7 +19,7 @@ window.__ModuleLoader__.load({
 
     const zh = {
       'panel.title': '个人配置同步',
-      'main.subtitle': '在新电脑上恢复插件和设置，或比较这台电脑和仓库的差异。',
+      'main.subtitle': '在新电脑上恢复插件和设置，比较本机和仓库的差异，或把本机白名单配置上传到仓库。',
       'repo.connected': '已连接仓库：',
       'repo.unknown': '未设置仓库',
       'status.idle': '未同步',
@@ -36,12 +36,15 @@ window.__ModuleLoader__.load({
       'action.apply': '应用选择',
       'action.applyLocalAll': '全部用本机',
       'action.applyRemoteAll': '全部用仓库',
+      'action.upload': '上传本机到仓库',
+      'action.uploadTitle': '把本机当前的白名单配置写入仓库并推送；需要 Git 推送权限',
       'action.save': '保存',
       'action.checkTitle': '读取仓库并比较，不会改动这台电脑',
       'action.restoreTitle': '第一次在新电脑上恢复时使用；同样只读取和比较，确认后才应用',
       'loading.state': '正在读取同步状态…',
       'loading.check': '正在检查差异…',
       'loading.apply': '正在应用…',
+      'loading.upload': '正在上传…',
       'loading.save': '正在保存…',
       'error.title': '仓库无法访问',
       'error.fallback': '暂时读不到仓库里的同步内容。',
@@ -59,6 +62,7 @@ window.__ModuleLoader__.load({
       'live.found': '检查完成，发现 {count} 项差异。',
       'live.upToDate': '检查完成，已是最新。',
       'live.applyPartial': '有 {count} 项没有应用成功，请查看结果。',
+      'live.uploaded': '已上传本机配置到仓库。',
       'diff.title': '本机和仓库的设置不一样，请选择保留哪一个',
       'diff.subtitle': '只显示有差异的项目；没选的项目会保持本机现状。',
       'diff.tableAria': '{group} 差异对比',
@@ -95,6 +99,17 @@ window.__ModuleLoader__.load({
       'confirm.applying': '正在应用…',
       'confirm.applyFailed': '应用失败：{detail}',
       'confirm.applyFailedGeneric': '应用失败，请重试。',
+      'confirm.uploadTitle': '确认上传本机配置',
+      'confirm.uploadDescription': '将把本机当前的白名单配置写入公开仓库并推送；仓库里多出的插件或本机没有的设置不会被删除。',
+      'confirm.uploadChanges': '本机与仓库有 {count} 项不同；上传会以本机已有的值为准。',
+      'confirm.uploadTip1': '需要这台电脑有 GitHub 推送权限（Git 凭据）。',
+      'confirm.uploadTip2': '不会上传密钥、登录态、会话、附件或鲸鱼账本。',
+      'confirm.uploadTip3': '自建插件的代码和版本不会自动上传；仓库里多出的插件也不会被删除。',
+      'confirm.uploadTip4': '上传前会从仓库重新读取最新内容，避免覆盖别人刚提交的改动。',
+      'confirm.upload': '确认上传',
+      'confirm.uploading': '正在上传…',
+      'confirm.uploadFailed': '上传失败：{detail}',
+      'confirm.uploadFailedGeneric': '上传失败，请重试。',
       'result.title': '应用结果',
       'result.titleLast': '上次应用结果',
       'result.failures': '未完成的项目',
@@ -111,7 +126,7 @@ window.__ModuleLoader__.load({
       'advanced.syncAgents': '同步全局 AGENTS.md',
       'advanced.syncAgentsHelp': '关闭时不会比较或写入全局 AGENTS.md；工作区里的 AGENTS.md 不同步。',
       'advanced.syncAgentsUnavailable': '仓库里还没有全局 AGENTS.md；先放入内容后才会出现差异。',
-      'advanced.note': '第一版只读取仓库，不会写入仓库。',
+      'advanced.note': '检查是只读的；点“上传本机到仓库”并确认后，才会把本机白名单配置写入仓库并推送。',
       'advanced.saved': '已保存',
       'advanced.savedRecheck': '已保存，请重新检查差异',
       'advanced.saveFailed': '保存失败：{detail}',
@@ -122,7 +137,7 @@ window.__ModuleLoader__.load({
 
     const en = {
       'panel.title': 'Personal config sync',
-      'main.subtitle': 'Restore plugins and settings on a new computer, or compare this computer with the repository.',
+      'main.subtitle': 'Restore plugins and settings on a new computer, compare this computer with the repository, or upload this computer’s whitelisted configuration.',
       'repo.connected': 'Connected repository: ',
       'repo.unknown': 'No repository set',
       'status.idle': 'Not synced',
@@ -139,12 +154,15 @@ window.__ModuleLoader__.load({
       'action.apply': 'Apply selections',
       'action.applyLocalAll': 'Use local for all',
       'action.applyRemoteAll': 'Use repository for all',
+      'action.upload': 'Upload local to repository',
+      'action.uploadTitle': 'Write this computer’s current whitelisted configuration to the repository and push it. Git push access is required.',
       'action.save': 'Save',
       'action.checkTitle': 'Read the repository and compare; nothing is changed',
       'action.restoreTitle': 'For first-time restore on a new computer. It only reads and compares; you confirm before anything is applied.',
       'loading.state': 'Loading sync status…',
       'loading.check': 'Checking for differences…',
       'loading.apply': 'Applying…',
+      'loading.upload': 'Uploading…',
       'loading.save': 'Saving…',
       'error.title': 'Repository unavailable',
       'error.fallback': 'Could not read the sync content from the repository.',
@@ -162,6 +180,7 @@ window.__ModuleLoader__.load({
       'live.found': 'Check complete: {count} to review.',
       'live.upToDate': 'Check complete: everything is up to date.',
       'live.applyPartial': '{count} items were not applied; see the result below.',
+      'live.uploaded': 'Local configuration uploaded to the repository.',
       'diff.title': 'This computer and the repository differ. Choose which to keep.',
       'diff.subtitle': 'Only differences are shown. Items you do not choose stay as they are on this computer.',
       'diff.tableAria': '{group} differences',
@@ -198,6 +217,17 @@ window.__ModuleLoader__.load({
       'confirm.applying': 'Applying…',
       'confirm.applyFailed': 'Apply failed: {detail}',
       'confirm.applyFailedGeneric': 'Apply failed. Please try again.',
+      'confirm.uploadTitle': 'Confirm local upload',
+      'confirm.uploadDescription': 'This computer’s current whitelisted configuration will be written to the public repository and pushed. Plugins or settings that exist only in the repository are not deleted.',
+      'confirm.uploadChanges': '{count} items differ between this computer and the repository; upload uses local values where they exist.',
+      'confirm.uploadTip1': 'This computer needs GitHub push access (Git credentials).',
+      'confirm.uploadTip2': 'Keys, login state, sessions, attachments and the whale ledger are never uploaded.',
+      'confirm.uploadTip3': 'Self-built plugin code and versions are not uploaded automatically; extra plugins in the repository are kept.',
+      'confirm.uploadTip4': 'Before uploading, the repository is read again to avoid overwriting a concurrent change.',
+      'confirm.upload': 'Upload now',
+      'confirm.uploading': 'Uploading…',
+      'confirm.uploadFailed': 'Upload failed: {detail}',
+      'confirm.uploadFailedGeneric': 'Upload failed. Please try again.',
       'result.title': 'Apply result',
       'result.titleLast': 'Last apply result',
       'result.failures': 'Items not applied',
@@ -214,7 +244,7 @@ window.__ModuleLoader__.load({
       'advanced.syncAgents': 'Sync global AGENTS.md',
       'advanced.syncAgentsHelp': 'When off, the global AGENTS.md is neither compared nor written. AGENTS.md files inside workspaces are not synced.',
       'advanced.syncAgentsUnavailable': 'The repository has no global AGENTS.md yet. Differences will appear once you add one.',
-      'advanced.note': 'This first version only reads from the repository. It never writes to it.',
+      'advanced.note': 'Checking is read-only. Only after you click “Upload local to repository” and confirm is the local whitelisted configuration written and pushed.',
       'advanced.saved': 'Saved',
       'advanced.savedRecheck': 'Saved. Please check for differences again.',
       'advanced.saveFailed': 'Save failed: {detail}',
@@ -1669,6 +1699,7 @@ window.__ModuleLoader__.load({
       const [settingsMessage, setSettingsMessage] = React.useState(null)
       const [result, setResult] = React.useState(null)
       const [confirmOpen, setConfirmOpen] = React.useState(false)
+      const [confirmKind, setConfirmKind] = React.useState('apply')
       const [applying, setApplying] = React.useState(false)
       const [applyError, setApplyError] = React.useState(null)
       const [liveMessage, setLiveMessage] = React.useState('')
@@ -1759,6 +1790,7 @@ window.__ModuleLoader__.load({
       const closeConfirm = React.useCallback(() => {
         setConfirmOpen(false)
         setApplyError(null)
+        setConfirmKind('apply')
       }, [])
 
       // Modal keyboard handling: Esc closes, Tab stays inside the dialog, and
@@ -1879,6 +1911,14 @@ window.__ModuleLoader__.load({
       const openConfirm = () => {
         if (busy || selectedCount === 0) return
         setApplyError(null)
+        setConfirmKind('apply')
+        setConfirmOpen(true)
+      }
+
+      const openUploadConfirm = () => {
+        if (busy || rowCount === 0) return
+        setApplyError(null)
+        setConfirmKind('upload')
         setConfirmOpen(true)
       }
 
@@ -1921,27 +1961,48 @@ window.__ModuleLoader__.load({
 
       const onConfirmApply = async () => {
         if (applyingRef.current || applying || !confirmOpen) return
+        const uploadMode = confirmKind === 'upload'
         const sentChoices = {}
-        for (const row of rows) {
-          const key = rowKey(row)
-          if (choices[key] === 'local' || choices[key] === 'remote') sentChoices[key] = choices[key]
+        if (!uploadMode) {
+          for (const row of rows) {
+            const key = rowKey(row)
+            if (choices[key] === 'local' || choices[key] === 'remote') sentChoices[key] = choices[key]
+          }
+          if (Object.keys(sentChoices).length === 0) return
         }
-        if (Object.keys(sentChoices).length === 0) return
         const statsAtApply = summarizeSelection(rows, choices)
         applyingRef.current = true
         setApplying(true)
         setApplyError(null)
-        setLiveMessage(t('loading.apply'))
+        setLiveMessage(uploadMode ? t('loading.upload') : t('loading.apply'))
         try {
-          const payload = await request('/apply', jsonPost({ choices: sentChoices }))
+          const payload = uploadMode
+            ? await request('/upload', jsonPost({ confirm: true }))
+            : await request('/apply', jsonPost({ choices: sentChoices }))
           if (!aliveRef.current) return
           if (!payload || payload.ok === false) {
             const rawState = unwrapState(payload)
             const knownState = rawState ? normalizeState(rawState) : null
             if (knownState) setState(knownState)
             const detail = payloadMessage(payload)
-            setApplyError(detail ? t('confirm.applyFailed', { detail }) : t('confirm.applyFailedGeneric'))
+            setApplyError(uploadMode
+              ? (detail ? t('confirm.uploadFailed', { detail }) : t('confirm.uploadFailedGeneric'))
+              : (detail ? t('confirm.applyFailed', { detail }) : t('confirm.applyFailedGeneric')))
             setLiveMessage('')
+            return
+          }
+          if (uploadMode) {
+            const uploadedState = normalizeState(unwrapState(payload))
+            if (!uploadedState) throw makeShapeError(payloadMessage(payload))
+            setState(uploadedState)
+            setChoices({})
+            setResult(null)
+            setConfirmOpen(false)
+            setConfirmKind('apply')
+            setApplyError(null)
+            setCheckError(null)
+            setLoadError(null)
+            setLiveMessage(uploadedState.message || t('live.uploaded'))
             return
           }
           let nextState = normalizeState(unwrapState(payload))
@@ -1989,7 +2050,9 @@ window.__ModuleLoader__.load({
         } catch (error) {
           if (!aliveRef.current || isAbortError(error)) return
           const detail = errorDetail(error, t)
-          setApplyError(detail ? t('confirm.applyFailed', { detail }) : t('confirm.applyFailedGeneric'))
+          setApplyError(uploadMode
+            ? (detail ? t('confirm.uploadFailed', { detail }) : t('confirm.uploadFailedGeneric'))
+            : (detail ? t('confirm.applyFailed', { detail }) : t('confirm.applyFailedGeneric')))
           setLiveMessage('')
           if (error && error.payload) {
             const rawState = unwrapState(error.payload)
@@ -2480,6 +2543,14 @@ window.__ModuleLoader__.load({
             }, t('action.applyRemoteAll')),
             h('button', {
               type: 'button',
+              className: 'dcs-btn dcs-btn-secondary',
+              disabled: busy || rowCount === 0,
+              title: t('action.uploadTitle'),
+              onClick: openUploadConfirm,
+              'data-dcs-action': 'upload',
+            }, t('action.upload')),
+            h('button', {
+              type: 'button',
               className: 'dcs-btn dcs-btn-primary',
               ref: applyButtonRef,
               disabled: busy || selectedCount === 0,
@@ -2496,6 +2567,7 @@ window.__ModuleLoader__.load({
       if (stats.install > 0) pluginOps.push({ key: 'install', text: t('confirm.install', { count: stats.install }) })
       if (stats.update > 0) pluginOps.push({ key: 'update', text: t('confirm.update', { count: stats.update }) })
       if (stats.enable > 0) pluginOps.push({ key: 'enable', text: t('confirm.enable', { count: stats.enable }) })
+      const modalIsUpload = confirmKind === 'upload'
 
       const modalNode = confirmOpen
         ? h('div', {
@@ -2517,34 +2589,43 @@ window.__ModuleLoader__.load({
           'data-dcs-confirm': '',
         },
         h('div', { className: 'dcs-modal-head' },
-          h('h3', { className: 'dcs-modal-title', id: confirmTitleId }, t('confirm.title')),
-          h('p', { className: 'dcs-modal-desc', id: confirmDescId }, t('confirm.description')),
+          h('h3', { className: 'dcs-modal-title', id: confirmTitleId }, t(modalIsUpload ? 'confirm.uploadTitle' : 'confirm.title')),
+          h('p', { className: 'dcs-modal-desc', id: confirmDescId }, t(modalIsUpload ? 'confirm.uploadDescription' : 'confirm.description')),
         ),
-        h('ul', { className: 'dcs-confirm-stats' },
-          h('li', { className: 'dcs-confirm-stat' },
-            h('span', { className: 'dcs-stat-dot dcs-is-remote', 'aria-hidden': 'true' }),
-            h('span', null, t('confirm.stat.remote', { count: stats.remote })),
+        modalIsUpload
+          ? h('p', { className: 'dcs-modal-desc' }, t('confirm.uploadChanges', { count: rowCount }))
+          : h('ul', { className: 'dcs-confirm-stats' },
+            h('li', { className: 'dcs-confirm-stat' },
+              h('span', { className: 'dcs-stat-dot dcs-is-remote', 'aria-hidden': 'true' }),
+              h('span', null, t('confirm.stat.remote', { count: stats.remote })),
+            ),
+            h('li', { className: 'dcs-confirm-stat' },
+              h('span', { className: 'dcs-stat-dot dcs-is-local', 'aria-hidden': 'true' }),
+              h('span', null, t('confirm.stat.local', { count: stats.local })),
+            ),
+            h('li', { className: 'dcs-confirm-stat' },
+              h('span', { className: 'dcs-stat-dot dcs-is-unhandled', 'aria-hidden': 'true' }),
+              h('span', null, t('confirm.stat.unhandled', { count: stats.unhandled })),
+            ),
           ),
-          h('li', { className: 'dcs-confirm-stat' },
-            h('span', { className: 'dcs-stat-dot dcs-is-local', 'aria-hidden': 'true' }),
-            h('span', null, t('confirm.stat.local', { count: stats.local })),
-          ),
-          h('li', { className: 'dcs-confirm-stat' },
-            h('span', { className: 'dcs-stat-dot dcs-is-unhandled', 'aria-hidden': 'true' }),
-            h('span', null, t('confirm.stat.unhandled', { count: stats.unhandled })),
-          ),
-        ),
-        pluginOps.length > 0
+        !modalIsUpload && pluginOps.length > 0
           ? h('div', { className: 'dcs-confirm-plugins' },
             h('span', { className: 'dcs-confirm-plugins-label' }, t('confirm.pluginOps')),
             pluginOps.map((op) => h('span', { className: 'dcs-chip', key: op.key }, op.text)),
           )
           : null,
-        h('ul', { className: 'dcs-confirm-tips' },
-          h('li', null, t('confirm.backup')),
-          h('li', null, t('confirm.noRestart')),
-          h('li', null, t('confirm.effect')),
-        ),
+        modalIsUpload
+          ? h('ul', { className: 'dcs-confirm-tips' },
+            h('li', null, t('confirm.uploadTip1')),
+            h('li', null, t('confirm.uploadTip2')),
+            h('li', null, t('confirm.uploadTip3')),
+            h('li', null, t('confirm.uploadTip4')),
+          )
+          : h('ul', { className: 'dcs-confirm-tips' },
+            h('li', null, t('confirm.backup')),
+            h('li', null, t('confirm.noRestart')),
+            h('li', null, t('confirm.effect')),
+          ),
         applyError
           ? h('p', { className: 'dcs-modal-error', role: 'alert' }, applyError)
           : null,
@@ -2560,12 +2641,14 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button',
             className: 'dcs-btn dcs-btn-primary',
-            disabled: applying || selectedCount === 0,
+            disabled: applying || (!modalIsUpload && selectedCount === 0),
             onClick: onConfirmApply,
-            'data-dcs-action': 'confirm-apply',
+            'data-dcs-action': modalIsUpload ? 'confirm-upload' : 'confirm-apply',
           },
           applying ? spinner : null,
-          h('span', null, applying ? t('confirm.applying') : t('confirm.apply')),
+          h('span', null, applying
+            ? t(modalIsUpload ? 'confirm.uploading' : 'confirm.applying')
+            : t(modalIsUpload ? 'confirm.upload' : 'confirm.apply')),
           ),
         ),
         ),

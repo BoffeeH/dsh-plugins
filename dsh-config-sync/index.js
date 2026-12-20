@@ -3,7 +3,8 @@
  *
  * Reads a public GitHub data repository, compares its whitelisted plugin and
  * settings state with this computer, and applies the user's explicit choices.
- * The first version is read-only toward the repository and never restarts DSH.
+ * Checking is read-only; an explicit, confirmed upload can push this computer's
+ * whitelisted local state back to the repository. It never restarts DSH.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -247,7 +248,9 @@ async function fetchRepositoryText(repoUrl, branch, relativePath = CONFIG_PATH) 
   const { owner, repo } = normalizeRepoUrl(repoUrl)
   const branchPath = branch.split('/').map(encodeURIComponent).join('/')
   const filePath = relativePath.split('/').map(encodeURIComponent).join('/')
-  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${filePath}`
+  // A per-read query defeats the raw CDN cache so a check immediately after an
+  // upload sees the commit that was just pushed.
+  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branchPath}/${filePath}?t=${Date.now()}`
   let lastError
 
   try {
@@ -381,6 +384,21 @@ async function fetchManifest(repoUrl, branch) {
   return validateManifest(parsed)
 }
 
+function baseManifestOf(manifest) {
+  return JSON.parse(JSON.stringify({
+    format: metaValue(manifest, 'format', 1),
+    generatedAt: manifest.generatedAt ?? null,
+    plugins: manifest.plugins ?? [],
+    dshSettings: manifest.dshSettings ?? {},
+    pluginSettings: manifest.pluginSettings ?? {},
+    whaleSettings: manifest.whaleSettings ?? {},
+  }))
+}
+
+function metaValue(object, key, fallback) {
+  return object && Object.hasOwn(object, key) ? object[key] : fallback
+}
+
 function findConfigurationRow(rows, target) {
   const { patchId, packageName } = target
   const exact = rows.find((row) => {
@@ -424,6 +442,15 @@ function readLocalPreferences() {
     whaleSize: readJsonObject(path.join(home, '.dshw-size.json')),
     whaleBubble: readJsonObject(path.join(home, '.dshw-bubble.json')),
     whaleUsage: readJsonObject(path.join(home, '.dshw-usage.json')),
+  }
+}
+
+function readLocalAgentsText() {
+  try {
+    const text = fs.readFileSync(path.join(dshHome(), 'AGENTS.md'), 'utf8')
+    return text.trim() ? text : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -555,6 +582,113 @@ function readLocalPluginSettings(snapshot, bundles) {
     : undefined
 
   return settings
+}
+
+/**
+ * Build the next repository manifest from the local whitelisted state.
+ * Only values already present in the manifest are changed; entries the
+ * repository has but this computer does not are left untouched, so an upload
+ * never deletes another machine's plugins or settings.
+ */
+function buildUploadManifest(manifest, bundles, snapshot, syncGlobalAgents, remoteAgentsInput) {
+  const base = baseManifestOf(manifest)
+  const next = JSON.parse(JSON.stringify(base))
+  const localDsh = readLocalDshSettings(snapshot, bundles)
+  const localPlugins = readLocalPluginSettings(snapshot, bundles)
+  const files = localDsh.files
+
+  // Plugins: send the local enabled state. Market (npm) plugins can also send
+  // their local version and matching spec; self-built Git sources stay pinned
+  // to the repository's commits because plugin code is not uploaded here.
+  for (const plugin of next.plugins) {
+    const bundle = bundles.get(plugin.name)
+    if (!isBundleAvailable(bundle)) continue
+    plugin.enabled = !!bundle.enabled
+    if (plugin.source.kind === 'npm' && typeof bundle.version === 'string' && bundle.version) {
+      plugin.version = bundle.version
+      plugin.source.spec = `${plugin.name}@${bundle.version}`
+    }
+  }
+
+  const dsh = next.dshSettings
+  if (isObject(dsh.defaultModel) && isObject(localDsh.defaultModel)) {
+    dsh.defaultModel = { ...dsh.defaultModel, ...localDsh.defaultModel }
+  }
+  if (Object.hasOwn(dsh, 'reasoningEffort') && localDsh.reasoningEffort !== undefined) {
+    dsh.reasoningEffort = localDsh.reasoningEffort
+  }
+  if (Object.hasOwn(dsh, 'transcriptView') && localDsh.transcriptView !== undefined) {
+    dsh.transcriptView = localDsh.transcriptView
+  }
+  if (Object.hasOwn(dsh, 'performanceUsage') && localDsh.performanceUsage !== undefined) {
+    dsh.performanceUsage = localDsh.performanceUsage
+  }
+  if (isObject(dsh.subagent)) {
+    if (Object.hasOwn(dsh.subagent, 'enabled') && typeof localDsh.subagentEnabled === 'boolean') {
+      dsh.subagent.enabled = localDsh.subagentEnabled
+    }
+    if (Object.hasOwn(dsh.subagent, 'allowedModels') && Array.isArray(localDsh.subagentModels)) {
+      dsh.subagent.allowedModels = localDsh.subagentModels
+    }
+  }
+  if (isObject(dsh.sessionTitle) && isObject(localDsh.sessionTitle)) {
+    for (const key of ['targetWords', 'targetCjkCharacters']) {
+      if (Object.hasOwn(dsh.sessionTitle, key) && typeof localDsh.sessionTitle[key] === 'number') {
+        dsh.sessionTitle[key] = localDsh.sessionTitle[key]
+      }
+    }
+  }
+  if (Object.hasOwn(dsh, 'locale') && localDsh.locale !== undefined) dsh.locale = localDsh.locale
+  if (Object.hasOwn(dsh, 'theme') && localDsh.theme !== undefined) dsh.theme = localDsh.theme
+  if (isObject(dsh.notifications)) {
+    for (const field of NOTIFICATION_FIELDS) {
+      if (Object.hasOwn(dsh.notifications, field.key) && localDsh.notifications[field.key] !== undefined) {
+        dsh.notifications[field.key] = localDsh.notifications[field.key]
+      }
+    }
+  }
+
+  const ps = next.pluginSettings
+  const setPluginValue = (name, field, value) => {
+    if (isObject(ps[name]) && Object.hasOwn(ps[name], field) && value !== undefined) ps[name][field] = value
+  }
+  setPluginValue('@local/dsh-agent-live', 'theme', localPlugins.agentLiveTheme)
+  setPluginValue('@local/dsh-context-health', 'showPercent', localPlugins.contextHealthShowPercent)
+  setPluginValue('@local/dsh-turn-notify', 'maxChars', localPlugins.turnNotifyMaxChars)
+  setPluginValue('@local/dsh-turn-notify', 'idleSeconds', localPlugins.turnNotifyIdleSeconds)
+  setPluginValue('@deepseek-ai/dsh-plugin-market', 'indexes', localPlugins.pluginMarketIndexes)
+
+  const whale = next.whaleSettings
+  if (isObject(whale.size) && isObject(files.whaleSize)) {
+    const { updatedAt: _updatedAt, ...localSize } = files.whaleSize
+    whale.size = localSize
+  }
+  if (isObject(whale.bubble) && isObject(files.whaleBubble)) whale.bubble = files.whaleBubble
+  if (isObject(whale.usageSettings) && isObject(files.whaleUsage?.settings)) {
+    whale.usageSettings = files.whaleUsage.settings
+  }
+
+  const manifestChanged = !deepEqual(next, base)
+  if (manifestChanged) next.generatedAt = new Date().toISOString()
+
+  let agentsAfter = remoteAgentsInput
+  let agentsChanged = false
+  if (syncGlobalAgents === true) {
+    const localAgents = readLocalAgentsText()
+    if (localAgents !== undefined) {
+      const remoteAgents = typeof remoteAgentsInput === 'string' && remoteAgentsInput.trim()
+        ? remoteAgentsInput
+        : undefined
+      if (localAgents !== remoteAgents) {
+        agentsAfter = localAgents
+        agentsChanged = true
+      } else {
+        agentsAfter = remoteAgents
+      }
+    }
+  }
+
+  return { base, next, manifestChanged, agentsAfter, agentsChanged }
 }
 
 function buildPlan(ctx, manifest, bundles, snapshot) {
@@ -1345,7 +1479,170 @@ async function planFromRepository(ctx, repoUrl, branch, options = {}) {
     Promise.resolve()
       .then(() => readConfigSnapshot(ctx)),
   ])
-  return { manifest, plan: buildPlan(ctx, manifest, bundles, snapshot) }
+  return { manifest, plan: buildPlan(ctx, manifest, bundles, snapshot), bundles, snapshot }
+}
+
+function gitPushEnvironment() {
+  return { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+}
+
+async function readGitConfigValue(key) {
+  try {
+    const value = await runExecutable('git', ['config', '--get', key], {
+      timeout: 5_000,
+      env: gitPushEnvironment(),
+    })
+    return value.trim()
+  } catch {
+    return ''
+  }
+}
+
+function gitFailureMessage(error, stage = 'upload') {
+  const text = `${error?.stderr ?? ''}\n${error?.stdout ?? ''}\n${error?.message ?? ''}`
+  if (stage === 'clone' && /unable to access|Could not resolve|timed out|Failed to connect|network|404|not found/i.test(text)) {
+    return '无法访问数据仓库，请检查网络后再上传。'
+  }
+  if (/Authentication failed|could not read Username|Permission denied|Write access to repository not granted|remote: Permission|returned error: 40[13]/i.test(text)) {
+    return '上传需要这台电脑有 GitHub 推送权限。请先在这台电脑上登录 GitHub 或配置 Git 凭据，然后再试。'
+  }
+  if (/non-fast-forward|fetch first|rejected/i.test(text)) {
+    return '仓库刚刚有新的提交，请重新检查后再上传。'
+  }
+  if (/not a git repository|git: command not found|不是内部或外部命令|不是可识别的命令/i.test(text)) {
+    return '找不到可用的 Git，无法上传到仓库。请确认这台电脑已安装 Git。'
+  }
+  return `上传到仓库失败：${humanError(error)}`
+}
+
+function readAgentsFromRepository(directory) {
+  try {
+    const text = fs.readFileSync(path.join(directory, ...GLOBAL_AGENTS_PATH.split('/')), 'utf8')
+    return text.trim() ? text : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function cloneConfigRepository(repoUrl, branch) {
+  const { owner, repo } = normalizeRepoUrl(repoUrl)
+  const safeBranch = normalizeBranch(branch)
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-sync-push-'))
+  try {
+    await runExecutable('git', [
+      '-c', 'core.autocrlf=false',
+      'clone', '--quiet', '--depth', '1', '--branch', safeBranch,
+      `https://github.com/${owner}/${repo}.git`, directory,
+    ], {
+      timeout: 120_000,
+      env: gitPushEnvironment(),
+    })
+    const configFile = path.join(directory, ...CONFIG_PATH.split('/'))
+    let manifest
+    try {
+      manifest = validateManifest(JSON.parse(fs.readFileSync(configFile, 'utf8').replace(/^\uFEFF/, '')))
+    } catch (error) {
+      throw new RepoError('仓库里的同步内容看不懂，已停止上传。', error)
+    }
+    return { directory, manifest, branch: safeBranch }
+  } catch (error) {
+    fs.rmSync(directory, { recursive: true, force: true })
+    if (error instanceof RepoError) throw error
+    throw new RepoError(gitFailureMessage(error, 'clone'), error)
+  }
+}
+
+async function pushPreparedManifest({ directory, branch, nextManifest, manifestChanged, agentsContent }) {
+  const configFile = path.join(directory, ...CONFIG_PATH.split('/'))
+  const staged = []
+  if (manifestChanged) {
+    writeTextFile(configFile, `${JSON.stringify(nextManifest, null, 2)}\n`)
+    staged.push(CONFIG_PATH)
+  }
+  if (typeof agentsContent === 'string') {
+    writeTextFile(path.join(directory, ...GLOBAL_AGENTS_PATH.split('/')), agentsContent)
+    staged.push(GLOBAL_AGENTS_PATH)
+  }
+  if (staged.length === 0) throw new RepoError('本机没有可上传的变化。')
+
+  await runExecutable('git', ['add', '--', ...staged], {
+    cwd: directory,
+    timeout: 30_000,
+    env: gitPushEnvironment(),
+  })
+  const status = await runExecutable('git', ['status', '--porcelain'], {
+    cwd: directory,
+    timeout: 30_000,
+    env: gitPushEnvironment(),
+  })
+  if (!status.trim()) throw new RepoError('本机没有可上传的变化。')
+
+  const configuredName = await readGitConfigValue('user.name')
+  const configuredEmail = await readGitConfigValue('user.email')
+  const name = configuredName || 'DSH Config Sync'
+  const email = configuredEmail || 'dsh-config-sync@users.noreply.github.com'
+  await runExecutable('git', [
+    '-c', `user.name=${name}`,
+    '-c', `user.email=${email}`,
+    'commit', '--quiet', '-m', 'Sync local DSH configuration',
+  ], {
+    cwd: directory,
+    timeout: 60_000,
+    env: gitPushEnvironment(),
+  })
+  await runExecutable('git', ['push', '--quiet', 'origin', `HEAD:${branch}`], {
+    cwd: directory,
+    timeout: 120_000,
+    env: gitPushEnvironment(),
+  })
+}
+
+async function uploadLocalConfig(ctx) {
+  const local = readLocalState()
+  const [bundles, snapshot] = await Promise.all([
+    ctx.pluginManager.listBundles().then((list) => new Map(list.map((item) => [item.name, item]))),
+    Promise.resolve().then(() => readConfigSnapshot(ctx)),
+  ])
+  let clone
+  try {
+    // The upload reads the current remote through its own clone, never through
+    // the raw/CDN cache used by read-only checks, so a repeated upload never
+    // mistakes a cached previous value for a concurrent change.
+    clone = await cloneConfigRepository(local.repoUrl, local.branch)
+    const remoteManifest = clone.manifest
+    const remoteAgents = local.syncGlobalAgents ? readAgentsFromRepository(clone.directory) : undefined
+    const upload = buildUploadManifest(remoteManifest, bundles, snapshot, local.syncGlobalAgents, remoteAgents)
+    if (!upload.manifestChanged && !upload.agentsChanged) {
+      throw new RepoError('本机没有可上传的变化。仓库里多出的插件或本机没有的设置不会被删除。')
+    }
+    const nextManifest = validateManifest({ ...upload.next, format: 1 })
+    await pushPreparedManifest({
+      directory: clone.directory,
+      branch: clone.branch,
+      nextManifest,
+      manifestChanged: upload.manifestChanged,
+      agentsContent: upload.agentsChanged ? upload.agentsAfter : undefined,
+    })
+    const afterManifest = {
+      ...nextManifest,
+      pluginRepoUrl: pluginRepoUrlFromManifest(nextManifest),
+      syncGlobalAgents: local.syncGlobalAgents,
+      globalAgentsEnabled: local.syncGlobalAgents,
+      globalAgents: upload.agentsAfter,
+    }
+    let afterPlan = null
+    try {
+      afterPlan = buildPlan(ctx, afterManifest, bundles, snapshot)
+    } catch (error) {
+      console.warn(`[dsh-config-sync] refresh after upload failed: ${humanError(error)}`)
+    }
+    return { local, afterManifest, afterPlan, upload }
+  } catch (error) {
+    if (error instanceof RepoError) throw error
+    throw new RepoError(gitFailureMessage(error), error)
+  } finally {
+    if (clone) fs.rmSync(clone.directory, { recursive: true, force: true })
+  }
 }
 
 async function checkRepository(ctx) {
@@ -1681,6 +1978,59 @@ export function apply(ctx, config = {}) {
     }
   })
 
+  const uploadHandler = guard(async (req, res, peer) => {
+    if (!requireMethod(req, res, 'POST')) return
+    if (!peer || peer.principal?.kind !== 'owner') {
+      sendJson(res, 403, { ok: false, error: '只有这台电脑的 DSH 主人可以把本机配置上传到仓库。' })
+      return
+    }
+    if (applying) {
+      sendJson(res, 409, { ok: false, error: '上一次操作还没有完成，请稍等。' })
+      return
+    }
+    applying = true
+    try {
+      const body = await readRequestBody(req)
+      if (body?.confirm !== true) throw new Error('还没有确认上传。')
+      const result = await uploadLocalConfig(ctx)
+      const local = result.local
+      let state
+      if (result.afterPlan) {
+        const remaining = result.afterPlan.rows.length
+        state = publicState({
+          repoUrl: local.repoUrl,
+          branch: local.branch,
+          pluginRepoUrl: result.afterManifest.pluginRepoUrl,
+          syncGlobalAgents: local.syncGlobalAgents,
+          globalAgentsAvailable: local.syncGlobalAgents
+            ? (typeof result.afterManifest.globalAgents === 'string' && result.afterManifest.globalAgents.trim().length > 0)
+            : null,
+          status: result.afterPlan.status,
+          message: remaining > 0
+            ? `已上传本机配置到仓库并推送。还有 ${remaining} 项差异没有处理（例如本机未安装的插件或自建插件版本）。`
+            : '已上传本机配置到仓库并推送；现在本机和仓库一致。',
+          error: null,
+          checkedAt: new Date().toISOString(),
+          repoGeneratedAt: result.afterManifest.generatedAt,
+          groups: result.afterPlan.groups,
+          lastResult: null,
+        })
+      } else {
+        state = baseState({ ...local, lastResult: null }, {
+          pluginRepoUrl: result.afterManifest.pluginRepoUrl,
+          status: 'idle',
+          message: '已上传本机配置到仓库并推送；请点“检查差异”查看最新状态。',
+        })
+      }
+      writeLocalState({ ...local, lastResult: null })
+      sendJson(res, 200, { ok: true, state })
+    } catch (error) {
+      sendJson(res, 200, { ok: false, error: humanError(error) })
+    } finally {
+      applying = false
+    }
+  })
+
   const settingsHandler = guard(async (req, res, peer) => {
     if (!requireMethod(req, res, 'POST')) return
     if (!peer || peer.principal?.kind !== 'owner') {
@@ -1730,4 +2080,11 @@ export function apply(ctx, config = {}) {
     auth: 'required',
     handler: settingsHandler,
   }), 'dsh-config-sync: settings route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${ROUTE_BASE}/upload`,
+    auth: 'required',
+    handler: uploadHandler,
+  }), 'dsh-config-sync: upload route')
 }

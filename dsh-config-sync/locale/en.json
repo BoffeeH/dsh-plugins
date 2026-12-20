@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Personal config sync",
-    "description": "Compare this computer with your public config repository and restore plugins and settings. The first version only reads the repository and never installs, overwrites, or restarts silently.",
+    "description": "Compare this computer with your public config repository and restore plugins and settings. After confirmation, it can also upload this computer's whitelisted configuration to the repository. It never installs, overwrites, or restarts silently.",
     "detail": "docs/DETAIL.md"
   }
 }
