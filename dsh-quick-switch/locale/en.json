@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Quick switch",
+    "description": "Use shortcuts to return to your last active chat, switch chats in the current workspace, and move between workspaces. Cycle switching is off by default; settings and current keys are on this plugin's page."
+  }
+}

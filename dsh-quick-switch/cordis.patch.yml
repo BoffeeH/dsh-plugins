@@ -1,0 +1,7 @@
+# Quick switch: one Host row owns the volatile settings (cycle, boundary
+# notice); the browser half registers the five shortcut commands, the settings
+# section on this bundle's Plugins page, and the transient boundary notice.
+# The row id is also the settings namespace the browser form reads and writes.
+- insert:
+    - id: dsh-quick-switch
+      name: '@local/dsh-quick-switch'

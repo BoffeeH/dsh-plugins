@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="Quick switch">
+  <!-- Two navigation arcs with arrowheads and a short list inside: switch between chats or workspaces, optionally wrapping. -->
+  <path d="M29.1 15.1A11.4 11.4 0 0 0 8.6 12.4" stroke="#4b7bd6" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M8.3 8.2v4.7h4.7" stroke="#4b7bd6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.9 20.9a11.4 11.4 0 0 0 20.5 2.7" stroke="#4b7bd6" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M27.7 27.8v-4.7h-4.7" stroke="#4b7bd6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12.8" y="12.1" width="10.4" height="4.2" rx="2.1" fill="#4b7bd6"/>
+  <rect x="12.8" y="18.5" width="7.2" height="4.2" rx="2.1" fill="#4b7bd6" opacity="0.62"/>
+  <circle cx="23" cy="20.6" r="2.1" fill="#2f9e8f"/>
+</svg>

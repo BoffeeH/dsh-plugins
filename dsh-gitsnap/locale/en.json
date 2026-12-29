@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "GitSnap snapshots",
+    "description": "Generate and save GitSnap-compatible snapshots from the DSH Snapshots tab. The project path can be edited or auto-detected, and the workspace does not need to be inside the project. The model generates version, title and release notes from built-in rules; supports automatic/manual modes, optional agent prompt and note, and description edits without changing the hash.",
+    "detail": "docs/DETAIL.md"
+  }
+}

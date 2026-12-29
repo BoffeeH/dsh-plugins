@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-label="GitSnap snapshots">
+  <defs>
+    <linearGradient id="gitsnap-dsh-bg" x1="8" y1="6" x2="57" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B5E64"/>
+      <stop offset="1" stop-color="#138486"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#gitsnap-dsh-bg)"/>
+  <path d="M21.5 17.5v29" stroke="#F4FBF9" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="21.5" cy="18" r="4.2" fill="#F4FBF9"/>
+  <circle cx="21.5" cy="32" r="4.2" fill="#F4FBF9"/>
+  <circle cx="21.5" cy="46.5" r="4.2" fill="#F4FBF9"/>
+  <path d="M21.5 32c9.2 0 5.8-10.2 15-10.2h5.2" stroke="#F4FBF9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="38" y="14" width="15" height="15" rx="4.5" fill="#F2B45B"/>
+  <path d="M42.6 21.5h5.5M45.35 18.8v5.4" stroke="#0B5E64" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M35 45.8h11.5" stroke="#9FE0DC" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M35 50.4h7" stroke="#9FE0DC" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

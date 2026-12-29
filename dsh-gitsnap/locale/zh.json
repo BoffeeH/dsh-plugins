@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "GitSnap 快照",
+    "description": "在 DSH 对话顶栏「快照」页签为 projects 下的 Git 项目生成并保存 GitSnap 兼容快照；项目路径可手动修改/自动识别，不要求工作区在项目内；版本号、标题、发布说明由模型按内置规则生成，支持自动/手动、AGENT 提示语与备注、只改说明不改哈希。",
+    "detail": "docs/DETAIL.md"
+  }
+}

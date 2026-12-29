@@ -1,0 +1,8 @@
+# GitSnap for DSH: one Host row owns the Git operations and the four HTTP
+# endpoints; the Web client half adds the sidebar entry and main page.
+- insert:
+    - id: dsh-gitsnap
+      name: '@local/dsh-gitsnap'
+      config:
+        enabled: true
+        projectsRoot: "D:\\Tools\\projects\\"
