@@ -44,6 +44,8 @@ test('manual and automatic copy distinguish token-consuming triggers', () => {
   assert.match(source, /A zero third counter is omitted: v3\.2\.0 displays as v3\.2/)
   assert.match(source, /纯样式\/观感优化按主题合并（通常 3–4 条/)
   assert.match(source, /Group pure style\/visual polish by theme: usually 3–4 items/)
+  assert.match(source, /同一个新功能的入口、档位、选中后的重算结果、跨页共用与持久保持只写一条/)
+  assert.match(source, /Group one new feature into one item: its entry, options, recalculated results, shared state and persistence are sides of the same feature/)
   assert.match(source, /'settings\.auto': '本对话自动存快照'/)
   assert.match(source, /只对当前这个对话生效/)
   assert.match(source, /每个对话默认关闭，互不影响/)

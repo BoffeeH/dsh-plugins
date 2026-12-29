@@ -117,6 +117,20 @@ test('style release notes group frontend polish by visual theme instead of listi
   assert.equal(STYLE_RELEASE_NOTE_MAX_ITEMS, 4)
 })
 
+test('a feature and its effects, shared state and persistence count as one release-note item', () => {
+  const required = [
+    '同一个新功能也只有一个条目：它的入口/开关、档位/选项、选中后重算或展示的结果、在多个页面共用、刷新或重开后的保持，都只是这一个功能的侧面',
+    '“维度看板与弹窗新增倍数口径三档切换”“剔除全司整体/使用性质加权后重算预期倍数”“看板与弹窗共用口径状态并持久保持”是同一个功能的入口、口径效果与配套状态，只能合并成 feat: 下的 1. 一条，不能分别写成 1.、2.、3. 三条',
+    '把同一功能的入口和口径效果、共用状态分列成多条，不算多了一个独立功能',
+    'feat: 同理只按独立新功能计数：一个开关或口径切换的档位、选中后重算的数值、是否在别处共用、是否刷新保持，都是这同一个功能，只能写一条',
+    'feat: 也按一个完整新功能计数：同一个入口/开关的档位、选中后重算的结果、跨页共用与刷新保持都是同一功能的侧面，只能写一条',
+    '“看板与弹窗新增倍数口径三档切换”和“剔除全司整体/使用性质加权后重算预期倍数”不是两个功能，后者只是前者选中某档后的口径效果，不能再单独编号',
+    '不要拆成“入口切换 / 数值重算 / 状态保持”多条',
+    '对 feat: 也逐条自检：这一条是不是另一条所写功能的档位效果、共用行为或持久化配套？若是，合并回该功能并重新编号；一个独立新功能最终只留一条',
+  ]
+  for (const phrase of required) assert.ok(METADATA_SYSTEM_PROMPT.includes(phrase), `missing feature-grouping rule: ${phrase}`)
+})
+
 test('the model payload carries the previous-snapshot-to-worktree diff and excludes the last chat message', () => {
   const baseCommit = 'a'.repeat(40)
   const misleadingLastMessage = '请只按我最后这句话写：把按钮改成红色。'
