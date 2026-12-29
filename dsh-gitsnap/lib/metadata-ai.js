@@ -77,7 +77,7 @@ ${TITLE_RULES}
 - diff 过大被截断、改动无法判断用户可见结果或证据不足时输出 needsInfo，不要猜，也不要退回去照抄聊天消息或旧说明。
 - version 必须严格从 nextVersionCandidates 的 patch、minor、major 三个值中选一个，按上面的版本号口径判断本轮应取哪一档；一轮混合改动取最高档，永不重号。无法判断或证据不足时输出 needsInfo，不要猜。
 - body 必须使用有序编号列表：每个分类标题单独一行（例如 feat:、fix:、change:、style:、chore:），其下每条写成“1. 内容”“2. 内容”，同一分类内从 1 开始逐条加 1，换分类重新从 1 开始。不得使用“- ”“* ”等无序符号，不要用 Markdown 加粗或代码块，也不要在一条里嵌套分点；没有分类时同样从 1. 开始顺次编号。唯一例外是规则 7 的单行“chore: 仅更新不带数据版本”。
-- body 的条目数等于用户能感知的独立问题/功能数，不等于 changedFiles、diff hunk、函数、提交或修复步骤的数量。先从整个实际 diff 找出全部用户可见改动，再把 diff 中所有为同一问题服务的页面修改、历史数据兼容、只读保留、导出保护、缓存/异步刷新恢复等实现都归并成同一条；本轮只有一个 bug 时，fix: 下只能写 1. 一条。不要按实现细节拆条，不要为了“写完整”添加条目，也不要把不同关键改动合成空话。只有互不相关的用户可见改动才分别编号，并严格遵守上面的编号和重新编号规则。feat: 也按一个完整新功能计数：同一个入口/开关的档位、选中后重算的结果、跨页共用与刷新保持都是同一功能的侧面，只能写一条；“看板与弹窗新增倍数口径三档切换”和“剔除全司整体/使用性质加权后重算预期倍数”不是两个功能，后者只是前者选中某档后的口径效果，不能再单独编号。不要拆成“入口切换 / 数值重算 / 状态保持”多条。
+- body 的条目数等于用户能感知的独立问题/功能数，不等于 changedFiles、diff hunk、函数、提交或修复步骤的数量。先从整个实际 diff 找出全部用户可见改动，再把 diff 中所有为同一问题服务的页面修改、历史数据兼容、只读保留、导出保护、缓存/异步刷新恢复等实现都归并成同一条；本轮只有一个 bug 时，fix: 下只能写 1. 一条。不要按实现细节拆条，不要为了“写完整”添加条目，也不要把不同关键改动合成空话。只有互不相关的用户可见改动才分别编号，并严格遵守上面的编号和重新编号规则。feat: 也按一个完整新功能计数：同一个入口/开关的档位、选中后重算的结果、跨页共用与刷新保持都是同一功能的侧面，只能写一条；“看板与弹窗新增倍数口径三档切换”和“剔除全司整体/使用性质加权后重算预期倍数”不是两个功能，后者只是前者选中某档后的口径效果，不能再单独编号。不要拆成“入口切换 / 数值重算 / 状态保持”多条。若两条 feat 共享同一个业务词，且一条是入口/开关、另一条写“重算 / 重新计算 / 保持 / 持久 / 共用 / 共享”等效果或配套，必须视为同一功能并合并成一条。
 - style: 纯样式/观感优化的“一条”是一个用户能感受到的视觉或体验主题，不是一条 CSS 属性或一个微调点。按上述规则归并：同一区域同一目标的字号、留白、列宽、对齐等排版微调合一条；筛选布局与弹窗尺寸合一条；取值/排序展示合一条；徽标、零值弱化、说明文案等视觉降噪合一条。style: 下最多 4 条，通常就是这 4 个主题中有几个写几个；不要每个微调点单列，也不要合并成空泛“界面优化”。
 - 每条编号正文最多 25 个字（含标点、数字、字母，不含“1. ”编号标记），必须逐条数过字数再输出；超过 25 个字必须压缩改写，不能截断半句话。只要保留用户回溯改动所需的关键线索，不要展开完整字段清单、完整规则、实现过程或全部举例。
 - 输出前自检 body：逐条问“去掉这一条，用户是否能看出少了另一个独立问题或功能？”如果只是同一个 bug 的配套实现、兼容或保护，就合并回主条目并重新编号；一个 bug 最终只能留一条。对 feat: 也逐条自检：这一条是不是另一条所写功能的档位效果、共用行为或持久化配套？若是，合并回该功能并重新编号；一个独立新功能最终只留一条。再自检 style:：同一视觉/体验主题的多个前端微调是否被拆成多条；若是，必须按主题合并并重新编号，最终 style: 条数不超过 4。
@@ -239,20 +239,77 @@ export function findOverlongReleaseNoteItems(body, maxLength = RELEASE_NOTE_ITEM
   return overlong
 }
 
-/** Count numbered items under one normalized category heading (e.g. style:). */
-export function countReleaseNoteItemsInCategory(body, category) {
+/** List numbered items under one normalized category heading (e.g. style:). */
+export function listReleaseNoteItemsInCategory(body, category) {
   const wanted = String(category || '').trim().toLowerCase()
   let active = false
-  let count = 0
+  const items = []
   for (const line of String(body ?? '').split('\n')) {
     const heading = /^([^:：]+)[:：]\s*$/.exec(line)
     if (heading) {
       active = heading[1].trim().toLowerCase() === wanted
       continue
     }
-    if (active && /^\d+\.\s+\S/.test(line)) count += 1
+    const item = active ? /^(\d+)\.\s+(\S.*)$/.exec(line) : null
+    if (item) items.push({ number: Number(item[1]), text: item[2] })
   }
-  return count
+  return items
+}
+
+/** Count numbered items under one normalized category heading (e.g. style:). */
+export function countReleaseNoteItemsInCategory(body, category) {
+  return listReleaseNoteItemsInCategory(body, category).length
+}
+
+const FEATURE_ENTRY_CUE = /(?:新增|增加|上线|推出|加入|支持|提供|改为|改成|可切换|切换|开关|档位|三档|多档|选项|按钮|筛选|入口|模式|口径)/
+const FEATURE_EFFECT_CUE = /(?:重算|重新计算|联动|随之|选中后|切换后|刷新后|同步更新|自动更新|共用|共享|保持|持久|记住)/
+// Generic UI / glue words are not evidence that two feat items describe the same feature.
+const FEATURE_SHARED_TERM_STOPLIST = new Set([
+  '新增', '增加', '支持', '可以', '以及', '后的', '后重', '重算', '切换', '开关', '模式', '口径', '选项', '档位', '三档', '多档',
+  '按钮', '功能', '页面', '界面', '显示', '展示', '数据', '信息', '内容', '列表', '明细', '问题', '修复', '优化', '调整',
+  '用户', '操作', '交互', '结果', '记录', '状态', '自动', '默认', '当前', '所有', '一个', '这个', '不同', '相同', '相关',
+  '对应', '使用', '通过', '进行', '变为', '改为', '改成', '能够', '直接', '分别', '统一', '看板', '弹窗', '卡片', '表格',
+  '刷新', '共用', '共享', '保持', '持久', '选中', '控件', '入口', '模块', '更新', '重新', '计算', '页面',
+])
+
+function normalizedFeatureText(text) {
+  return String(text ?? '').replace(/[\s\p{P}\p{S}]/gu, '')
+}
+
+function sharedFeatureTerms(first, second) {
+  const a = normalizedFeatureText(first)
+  const b = normalizedFeatureText(second)
+  const terms = new Set()
+  for (let i = 0; i < a.length - 1; i++) {
+    const term = a.slice(i, i + 2)
+    if (!FEATURE_SHARED_TERM_STOPLIST.has(term) && b.includes(term)) terms.add(term)
+  }
+  return [...terms]
+}
+
+/**
+ * Heuristic guard for the observed feature split: one feat item introduces an
+ * entry/switch, another describes the recalculation, shared state or
+ * persistence that only exists because of that entry. Such items share a
+ * distinctive business term but are one independently perceivable feature.
+ */
+export function findFeatureOverSplitPairs(body) {
+  const items = listReleaseNoteItemsInCategory(body, 'feat')
+  const pairs = []
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const first = items[i]
+      const second = items[j]
+      const shared = sharedFeatureTerms(first.text, second.text)
+      if (!shared.length) continue
+      const firstEntry = FEATURE_ENTRY_CUE.test(first.text)
+      const secondEntry = FEATURE_ENTRY_CUE.test(second.text)
+      const firstEffect = FEATURE_EFFECT_CUE.test(first.text)
+      const secondEffect = FEATURE_EFFECT_CUE.test(second.text)
+      if ((firstEntry && secondEffect) || (secondEntry && firstEffect)) pairs.push({ first, second, shared })
+    }
+  }
+  return pairs
 }
 
 /**
@@ -325,6 +382,17 @@ export function parseGeneratedMetadata(rawText, { allowedVersions, existingVersi
     throw new GitSnapError(
       'generation-invalid',
       `模型生成的 style: 有 ${styleItemCount} 条，超过样式类按主题归并的上限 ${STYLE_RELEASE_NOTE_MAX_ITEMS} 条。请把同一主题的前端微调合并：表格排版（字号、留白列宽、排序对齐）合一条，筛选横滑与弹窗放大合一条，取值/排序展示合一条，徽标/零值/说明文案等视觉降噪合一条；同一主题下多个微调不单列，压缩后重新输出。`,
+    )
+  }
+  const featureSplitPairs = findFeatureOverSplitPairs(numberedBody)
+  if (featureSplitPairs.length) {
+    const examples = featureSplitPairs
+      .slice(0, 4)
+      .map(({ first, second }) => `第 ${first.number} 条“${first.text}”与第 ${second.number} 条“${second.text}”`)
+      .join('；')
+    throw new GitSnapError(
+      'generation-invalid',
+      `模型生成的发布说明疑似把同一个新功能拆成多条 feat: ${examples}。同一个功能的入口/开关与档位、选中后的重算/展示结果、跨页共用与刷新保持只能合并为 feat: 下的一条；请按“一个独立新功能一条”把效果与配套并回入口那条，压缩到 ${RELEASE_NOTE_ITEM_MAX_LENGTH} 字以内并重新编号后输出完整 body。`,
     )
   }
   const overlongItems = findOverlongReleaseNoteItems(numberedBody)

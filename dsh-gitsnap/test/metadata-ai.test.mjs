@@ -7,6 +7,7 @@ import {
   STYLE_RELEASE_NOTE_MAX_ITEMS,
   buildMetadataPrompt,
   countReleaseNoteItemsInCategory,
+  findFeatureOverSplitPairs,
   findOverlongReleaseNoteItems,
   generateMetadataWithLlm,
   normalizeGeneratedTitle,
@@ -129,6 +130,29 @@ test('a feature and its effects, shared state and persistence count as one relea
     '对 feat: 也逐条自检：这一条是不是另一条所写功能的档位效果、共用行为或持久化配套？若是，合并回该功能并重新编号；一个独立新功能最终只留一条',
   ]
   for (const phrase of required) assert.ok(METADATA_SYSTEM_PROMPT.includes(phrase), `missing feature-grouping rule: ${phrase}`)
+})
+
+test('the feature over-split guard flags an entry plus its recalculation and allows independent features', () => {
+  const splitBody = 'feat:\n1. 看板与弹窗新增倍数口径三档切换\n2. 剔除全司整体或使用性质加权后重算倍数'
+  const pairs = findFeatureOverSplitPairs(splitBody)
+  assert.equal(pairs.length, 1)
+  assert.equal(pairs[0].first.number, 1)
+  assert.equal(pairs[0].second.number, 2)
+  assert.ok(pairs[0].shared.includes('倍数'))
+  assert.deepEqual(findFeatureOverSplitPairs('feat:\n1. 新增客户导出\n2. 新增权限审批\n3. 修复列表分页错位'), [])
+  assert.deepEqual(findFeatureOverSplitPairs('fix:\n1. 新增导出后重算合计\n2. 新增导出入口'), [])
+  assert.deepEqual(findFeatureOverSplitPairs('feat:\n1. 看板与弹窗新增倍数口径三档切换'), [])
+
+  const parsed = () => parseGeneratedMetadata(JSON.stringify({
+    version: 'v1.9.1',
+    title: '看板弹窗倍数口径三档切换',
+    body: splitBody,
+  }), { allowedVersions })
+  assert.throws(parsed, error => error.message.includes('疑似把同一个新功能拆成多条 feat')
+    && error.message.includes('第 1 条')
+    && error.message.includes('重算倍数'))
+  const merged = 'feat:\n1. 看板弹窗新增倍数口径三档切换并重算倍数'
+  assert.equal(parseGeneratedMetadata(JSON.stringify({ version: 'v1.9.1', title: '看板弹窗倍数口径三档切换', body: merged }), { allowedVersions }).metadata.body, merged)
 })
 
 test('the model payload carries the previous-snapshot-to-worktree diff and excludes the last chat message', () => {
@@ -547,6 +571,34 @@ test('generateMetadataWithLlm retries over-split style items and asks for theme 
   assert.equal(result.metadata.body, bodyOf(schemeB))
   assert.equal(countReleaseNoteItemsInCategory(result.metadata.body, 'style'), 4)
   assert.equal(result.metadata.title, '看板与弹窗样式统一优化')
+})
+
+test('generateMetadataWithLlm retries a feature split and asks for one feat item', async () => {
+  const split = 'feat:\n1. 看板与弹窗新增倍数口径三档切换\n2. 剔除全司整体或使用性质加权后重算倍数'
+  const merged = 'feat:\n1. 看板弹窗新增倍数口径三档切换并重算倍数'
+  const { ctx, calls } = fakeContext([
+    [{ type: 'text-delta', text: JSON.stringify({ version: 'v1.9.1', title: '看板弹窗倍数口径三档切换', body: split }) }, { type: 'finish', reason: { kind: 'stop' } }],
+    [{ type: 'text-delta', text: JSON.stringify({ version: 'v1.9.1', title: '看板弹窗倍数口径三档切换', body: merged }) }, { type: 'finish', reason: { kind: 'stop' } }],
+  ])
+  const result = await generateMetadataWithLlm(ctx, {
+    session: { requestHeader: () => ({ config: { provider: 'deepseek-account', model: 'deepseek-flash' } }) },
+    project: { name: 'test', path: 'D:\\Tools\\projects\\test' },
+    branch: '主分支',
+    versionHints: hints,
+    snapshots: [{ version: 'v1.9.0', title: '旧功能' }],
+    evidence: {
+      changes: [{ status: 'M', file: 'dashboard.js' }], changeCount: 1,
+      diff: '+ adjust switch', diffTruncated: false, untrackedFiles: [],
+    },
+    now: '2026-12-29T02:10:00.000Z',
+  })
+  assert.equal(calls.length, 2)
+  assert.match(calls[1].messages[0].content[0].text, /上一次输出未通过校验/)
+  assert.match(calls[1].messages[0].content[0].text, /疑似把同一个新功能拆成多条 feat/)
+  assert.match(calls[1].messages[0].content[0].text, /第 1 条/)
+  assert.match(calls[1].messages[0].content[0].text, /第 2 条/)
+  assert.equal(result.metadata.body, merged)
+  assert.equal(countReleaseNoteItemsInCategory(result.metadata.body, 'feat'), 1)
 })
 
 test('generateMetadataWithLlm surfaces a model needsInfo outcome without inventing fields', async () => {
