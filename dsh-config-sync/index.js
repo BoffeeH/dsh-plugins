@@ -565,9 +565,10 @@ const DSH_TARGETS = {
 }
 
 // Plugin membership follows the running profile, not a stale allowlist.
-// Only enabled plugins participate: the sync plugin itself is included, so its
-// presence and version travel with the snapshot too. The remote/device bridge
-// and the profile's own base/app infrastructure bundles stay out by design.
+// Every installed plugin participates, including disabled ones, so their
+// installed state and settings can be restored without silently dropping them.
+// The sync plugin itself is included too. The remote/device bridge and the
+// profile's own base/app infrastructure bundles stay out by design.
 const PLUGIN_EXCLUSIONS = new Set([
   '@agents-anywhere/dsh-bridge-next',
 ])
@@ -639,9 +640,8 @@ const PLUGIN_FIELD_LABELS = {
 function isManagedPluginBundle(bundle) {
   if (!bundle || typeof bundle.name !== 'string' || !bundle.name) return false
   if (PLUGIN_EXCLUSIONS.has(bundle.name) || INFRASTRUCTURE_BUNDLES.has(bundle.name)) return false
-  if (bundle.enabled !== true) return false
   if (bundle.installed === true) return true
-  return bundle.official === true && bundle.optional === true && bundle.availability === 'installation'
+  return bundle.official === true && bundle.optional === true && bundle.enabled === true && bundle.availability === 'installation'
 }
 
 function localizedText(value) {
@@ -803,13 +803,29 @@ function readDynamicPluginSettings(bundles, snapshot) {
   return result
 }
 
+function isNpmRegistryTarballFor(source, packageName) {
+  try {
+    const url = new URL(source)
+    if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'registry.npmjs.org') return false
+    const pathname = decodeURIComponent(url.pathname).replace(/^\/+/, '')
+    const marker = pathname.indexOf('/-/')
+    if (marker < 0) return false
+    const name = pathname.slice(0, marker)
+    const file = pathname.slice(marker + 3)
+    const baseName = name.split('/').pop()
+    return name === packageName && file.startsWith(`${baseName}-`) && file.endsWith('.tgz')
+  } catch {
+    return false
+  }
+}
+
 function derivePluginSource(bundle) {
   if (bundle.official === true) return { kind: 'official', label: '官方自带', spec: null }
   const source = typeof bundle.source === 'string' ? bundle.source.trim() : ''
   if (/^git\+https:\/\/github\.com\/BoffeeH\/[A-Za-z0-9_.-]+\.git#[0-9a-f]{40}(?:&path:\/[A-Za-z0-9_./-]+)?$/.test(source)) {
     return { kind: 'git', label: 'GitHub 插件索引', spec: source }
   }
-  if (source && source.startsWith(`${bundle.name}@`)) {
+  if (source && (source.startsWith(`${bundle.name}@`) || isNpmRegistryTarballFor(source, bundle.name))) {
     return { kind: 'npm', label: '插件市场', spec: source }
   }
   return undefined
@@ -1403,16 +1419,17 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   const localPlugins = readLocalPluginSettings(snapshot, bundles)
   const dsh = manifest.dshSettings ?? {}
   const pluginSettings = manifest.pluginSettings ?? {}
-  const remotePlugins = manifest.plugins.filter((plugin) => plugin.enabled === true)
+  const remotePlugins = manifest.plugins
   const remotePluginNames = new Set(remotePlugins.map((plugin) => plugin.name))
   const pluginPersonalization = remotePluginNames.has('dsh-whale-widget') && isObject(pluginSettings['dsh-whale-widget'])
     ? pluginSettings['dsh-whale-widget']
     : {}
 
   // ---------------------------------------------------------------- plugins
-  // The cloud manifest is a snapshot of enabled plugins. Older snapshots may
-  // still contain disabled entries; ignore them so a disabled plugin never
-  // gets installed or edited through sync.
+  // The cloud manifest is a snapshot of installed plugins, with `enabled`
+  // recording whether each plugin is switched on. Disabled plugins still
+  // travel with the snapshot; a missing disabled plugin is installed switched
+  // off instead of being enabled automatically.
   for (const plugin of remotePlugins) {
     const bundle = bundles.get(plugin.name)
     const available = isBundleAvailable(bundle)
@@ -1422,22 +1439,33 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
 
     if (!available) {
       const isOfficial = plugin.source.kind === 'official'
+      // Official optional bundles are supplied by the DSH installation rather
+      // than by an installable manifest spec. A disabled official bundle that
+      // is not present at all has no safe install action here.
+      if (isOfficial && !plugin.enabled) continue
       add('plugins', {
         id: `plugin:install:${plugin.name}`,
         kind: 'plugin-install',
         title: plugin.title,
         subtitle,
         local: '本机没有',
-        remote: `云端配置有 ${plugin.version}`,
+        remote: `云端配置有 ${plugin.version}${plugin.enabled ? '' : '（默认关闭）'}`,
         severity: 'difference',
-        choiceLabels: { local: '跳过', remote: isOfficial ? '启用' : '安装' },
+        choiceLabels: { local: '跳过', remote: isOfficial ? '启用' : (plugin.enabled ? '安装' : '安装（默认关闭）') },
       }, isOfficial
         ? { type: 'plugin-enabled', name: plugin.name, enabled: true, sourceKind: 'official' }
-        : { type: 'plugin-install', name: plugin.name, version: plugin.version, spec: plugin.source.spec, sourceKind: plugin.source.kind })
+        : {
+          type: 'plugin-install',
+          name: plugin.name,
+          version: plugin.version,
+          spec: plugin.source.spec,
+          sourceKind: plugin.source.kind,
+          enabled: plugin.enabled,
+        })
       continue
     }
 
-    if (plugin.source.kind !== 'official' && plugin.enabled && localVersion && localVersion !== plugin.version) {
+    if (plugin.source.kind !== 'official' && localVersion && localVersion !== plugin.version) {
       add('plugins', {
         id: `plugin:version:${plugin.name}`,
         kind: 'plugin-version',
@@ -1475,18 +1503,18 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
-  // Enabled locally but absent from the cloud snapshot. Saving to cloud adds
+  // Installed locally but absent from the cloud snapshot. Saving to cloud adds
   // these entries, so show them now instead of silently dropping them from the
   // comparison. There is nothing to apply from cloud here, therefore the row
   // is informational rather than a "keep local / use cloud" choice.
   for (const bundle of bundles.values()) {
     if (!isManagedPluginBundle(bundle) || remotePluginNames.has(bundle.name)) continue
-    const localVersion = typeof bundle.version === 'string' && bundle.version ? bundle.version : '已启用'
+    const localVersion = typeof bundle.version === 'string' && bundle.version ? bundle.version : '已安装'
     add('plugins', {
       id: `plugin:cloud-missing:${bundle.name}`,
       kind: 'plugin-cloud-missing',
       title: bundleDisplayTitle(bundle) || bundle.name,
-      subtitle: `${bundle.name} · 仅本机启用`,
+      subtitle: `${bundle.name} · 仅本机已安装${bundle.enabled ? '' : '（已关闭）'}`,
       local: localVersion,
       remote: '云端未收录',
       severity: 'difference',
@@ -2098,10 +2126,14 @@ function ensureChangeResult(result, label) {
 async function executeAction(ctx, action) {
   const notices = []
   if (action.type === 'plugin-install') {
-    const result = await ctx.pluginManager.installBundle(action.spec, {
+    const installOptions = {
       saveExact: true,
       expected: { name: action.name, version: action.version },
-    })
+    }
+    // A plugin recorded as disabled in the cloud must come up switched off on
+    // a machine that did not have it yet. DSH enables a new bundle by default.
+    if (typeof action.enabled === 'boolean') installOptions.enabled = action.enabled
+    const result = await ctx.pluginManager.installBundle(action.spec, installOptions)
     ensureChangeResult(result, `安装「${action.name}」`)
     if (result.application === 'restart-required') {
       notices.push('有插件更改需要重启 DSH 后生效，请手动重启。')
@@ -2884,6 +2916,7 @@ export {
   buildDynamicPluginCollections,
   buildPlan,
   buildUploadManifest,
+  executeAction,
   isManagedPluginBundle,
   validateManifest,
 }
