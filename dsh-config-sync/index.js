@@ -565,11 +565,10 @@ const DSH_TARGETS = {
 }
 
 // Plugin membership follows the running profile, not a stale allowlist.
-// These are the only structural exclusions: the sync plugin itself, the
-// remote/device bridge (kept out by design), and the profile's own base/app
-// infrastructure bundles.
+// Only enabled plugins participate: the sync plugin itself is included, so its
+// presence and version travel with the snapshot too. The remote/device bridge
+// and the profile's own base/app infrastructure bundles stay out by design.
 const PLUGIN_EXCLUSIONS = new Set([
-  '@local/dsh-config-sync',
   '@agents-anywhere/dsh-bridge-next',
 ])
 const INFRASTRUCTURE_BUNDLES = new Set([
@@ -640,8 +639,28 @@ const PLUGIN_FIELD_LABELS = {
 function isManagedPluginBundle(bundle) {
   if (!bundle || typeof bundle.name !== 'string' || !bundle.name) return false
   if (PLUGIN_EXCLUSIONS.has(bundle.name) || INFRASTRUCTURE_BUNDLES.has(bundle.name)) return false
+  if (bundle.enabled !== true) return false
   if (bundle.installed === true) return true
-  return bundle.official === true && bundle.optional === true && bundle.enabled === true && bundle.availability === 'installation'
+  return bundle.official === true && bundle.optional === true && bundle.availability === 'installation'
+}
+
+function localizedText(value) {
+  if (typeof value === 'string') return value
+  if (!isObject(value)) return ''
+  for (const key of ['zh', 'zh-CN', 'zh-cn', 'en']) {
+    if (typeof value[key] === 'string' && value[key]) return value[key]
+  }
+  for (const candidate of Object.values(value)) {
+    if (typeof candidate === 'string' && candidate) return candidate
+  }
+  return ''
+}
+
+function bundleDisplayTitle(bundle) {
+  return localizedText(bundle?.meta?.title)
+    || (typeof bundle?.title === 'string' && bundle.title ? bundle.title : '')
+    || (typeof bundle?.name === 'string' && bundle.name)
+    || ''
 }
 
 function pluginModuleNames(bundle) {
@@ -1047,6 +1066,59 @@ async function resolveGitPluginContent(name, title, localVersion, previousSource
   throw new RepoError(`插件来源里找不到「${title}」${localVersion} 对应的内容${latestVersion}；请先发布该版本，再保存到云端。`)
 }
 
+function defaultRepoPathForPlugin(name) {
+  if (typeof name !== 'string' || !name) return ''
+  const slash = name.indexOf('/')
+  return slash >= 0 ? name.slice(slash + 1) : name
+}
+
+// A plugin installed from a local folder has no usable install spec of its
+// own. Once its code is published to the shared plugin index, the same
+// version proves the pinned commit we can use on every other computer.
+async function resolvePublishedPluginSource(name, title, localVersion, cache) {
+  const repoUrl = DEFAULT_PLUGIN_REPO
+  let head
+  try {
+    head = await fetchPluginRepoHeadCached(repoUrl, cache)
+  } catch (error) {
+    throw new RepoError(`本机插件「${title}」是本地文件夹安装的，无法读取 ${DEFAULT_PLUGIN_REPO} 核对 ${localVersion} 的安装来源：${humanError(error)}`, error)
+  }
+  let pluginPath = defaultRepoPathForPlugin(name)
+  try {
+    const index = await readPluginRepoIndex(repoUrl, head.commit, cache)
+    const entry = Array.isArray(index?.plugins)
+      ? index.plugins.find((item) => item && item.name === name)
+      : undefined
+    if (entry) {
+      const directory = typeof entry.repository?.directory === 'string'
+        ? entry.repository.directory.replace(/^\/+|\/+$/g, '')
+        : ''
+      if (directory) {
+        pluginPath = directory
+      } else {
+        const versionEntry = Array.isArray(entry.versions)
+          ? entry.versions.find((item) => item && item.version === localVersion && typeof item.source?.path === 'string')
+          : undefined
+        if (versionEntry?.source?.path) pluginPath = versionEntry.source.path.replace(/^\/+|\/+$/g, '')
+      }
+    }
+  } catch {
+    // An unreadable index still leaves the package manifest as content proof.
+  }
+  if (!pluginPath) {
+    throw new RepoError(`本机插件「${title}」是本地文件夹安装的，无法确定它在 ${repoUrl} 的目录；请先发布该插件，再保存到云端。`)
+  }
+  const seed = gitPluginSourceSpec(repoUrl, head.commit, pluginPath, 'GitHub 插件索引')
+  try {
+    return await resolveGitPluginContent(name, title, localVersion, seed, cache)
+  } catch (error) {
+    if (error instanceof RepoError) {
+      throw new RepoError(`本机插件「${title}」是本地文件夹安装的。${error.userMessage}`, error)
+    }
+    throw error
+  }
+}
+
 async function buildDynamicPluginCollections(manifest, bundles, snapshot) {
   const dynamic = readDynamicPluginSettings(bundles, snapshot)
   const selected = [...bundles.values()].filter(isManagedPluginBundle)
@@ -1065,15 +1137,15 @@ async function buildDynamicPluginCollections(manifest, bundles, snapshot) {
   for (const name of orderedNames) {
     const bundle = bundles.get(name)
     const previous = existing.get(name)
-    const title = previous?.title ?? (typeof bundle.title === 'string' && bundle.title ? bundle.title : name)
-    let source = previous?.source ?? derivePluginSource(bundle)
-    if (!source) {
-      throw new RepoError(`本机插件「${title}」是从本地文件夹安装的，无法自动生成可安装来源；请先在清单里给它提供来源，再保存到云端。`)
-    }
+    const title = previous?.title || bundleDisplayTitle(bundle) || name
     let version = typeof bundle.version === 'string' && bundle.version
       ? bundle.version
       : previous?.version
     if (!version) throw new RepoError(`本机插件「${title}」缺少版本号，无法保存到云端。`)
+    let source = previous?.source ?? derivePluginSource(bundle)
+    if (!source) {
+      source = await resolvePublishedPluginSource(name, title, version, sourceCache)
+    }
     if (source.kind === 'npm') {
       source = { ...source, spec: `${name}@${version}` }
     } else if (source.kind === 'git') {
@@ -1317,7 +1389,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   const actions = new Map()
   const add = (groupId, row, action) => {
     rows.push(row)
-    actions.set(row.id, action)
+    if (action !== undefined) actions.set(row.id, action)
     let group = groups.find((item) => item.id === groupId)
     if (!group) {
       const title = groupId === 'plugins' ? '插件' : groupId === 'plugin-settings' ? '插件设置' : 'DSH 设置'
@@ -1331,10 +1403,17 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   const localPlugins = readLocalPluginSettings(snapshot, bundles)
   const dsh = manifest.dshSettings ?? {}
   const pluginSettings = manifest.pluginSettings ?? {}
-  const pluginPersonalization = isObject(pluginSettings['dsh-whale-widget']) ? pluginSettings['dsh-whale-widget'] : {}
+  const remotePlugins = manifest.plugins.filter((plugin) => plugin.enabled === true)
+  const remotePluginNames = new Set(remotePlugins.map((plugin) => plugin.name))
+  const pluginPersonalization = remotePluginNames.has('dsh-whale-widget') && isObject(pluginSettings['dsh-whale-widget'])
+    ? pluginSettings['dsh-whale-widget']
+    : {}
 
   // ---------------------------------------------------------------- plugins
-  for (const plugin of manifest.plugins) {
+  // The cloud manifest is a snapshot of enabled plugins. Older snapshots may
+  // still contain disabled entries; ignore them so a disabled plugin never
+  // gets installed or edited through sync.
+  for (const plugin of remotePlugins) {
     const bundle = bundles.get(plugin.name)
     const available = isBundleAvailable(bundle)
     const localVersion = typeof bundle?.version === 'string' ? bundle.version : undefined
@@ -1342,7 +1421,6 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     const subtitle = `${plugin.name} · ${plugin.source.label}`
 
     if (!available) {
-      if (!plugin.enabled) continue
       const isOfficial = plugin.source.kind === 'official'
       add('plugins', {
         id: `plugin:install:${plugin.name}`,
@@ -1397,9 +1475,28 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
+  // Enabled locally but absent from the cloud snapshot. Saving to cloud adds
+  // these entries, so show them now instead of silently dropping them from the
+  // comparison. There is nothing to apply from cloud here, therefore the row
+  // is informational rather than a "keep local / use cloud" choice.
+  for (const bundle of bundles.values()) {
+    if (!isManagedPluginBundle(bundle) || remotePluginNames.has(bundle.name)) continue
+    const localVersion = typeof bundle.version === 'string' && bundle.version ? bundle.version : '已启用'
+    add('plugins', {
+      id: `plugin:cloud-missing:${bundle.name}`,
+      kind: 'plugin-cloud-missing',
+      title: bundleDisplayTitle(bundle) || bundle.name,
+      subtitle: `${bundle.name} · 仅本机启用`,
+      local: localVersion,
+      remote: '云端未收录',
+      severity: 'difference',
+      actionable: false,
+    })
+  }
+
   // -------------------------------------------------------- plugin settings
   const agentLive = pluginSettings['@local/dsh-agent-live']
-  if (isObject(agentLive) && Object.hasOwn(agentLive, 'theme')) {
+  if (remotePluginNames.has('@local/dsh-agent-live') && isObject(agentLive) && Object.hasOwn(agentLive, 'theme')) {
     const local = localPlugins.agentLiveTheme
     const remote = agentLive.theme
     if (!deepEqual(local, remote)) {
@@ -1422,7 +1519,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   }
 
   const contextHealth = pluginSettings['@local/dsh-context-health']
-  if (isObject(contextHealth) && Object.hasOwn(contextHealth, 'showPercent')) {
+  if (remotePluginNames.has('@local/dsh-context-health') && isObject(contextHealth) && Object.hasOwn(contextHealth, 'showPercent')) {
     const local = localPlugins.contextHealthShowPercent
     const remote = contextHealth.showPercent
     if (!deepEqual(local, remote)) {
@@ -1445,7 +1542,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   }
 
   const turnNotify = pluginSettings['@local/dsh-turn-notify']
-  if (isObject(turnNotify) && Object.hasOwn(turnNotify, 'maxChars')) {
+  if (remotePluginNames.has('@local/dsh-turn-notify') && isObject(turnNotify) && Object.hasOwn(turnNotify, 'maxChars')) {
     const local = localPlugins.turnNotifyMaxChars
     const remote = turnNotify.maxChars
     if (!deepEqual(local, remote)) {
@@ -1466,7 +1563,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
       })
     }
   }
-  if (isObject(turnNotify) && Object.hasOwn(turnNotify, 'idleSeconds')) {
+  if (remotePluginNames.has('@local/dsh-turn-notify') && isObject(turnNotify) && Object.hasOwn(turnNotify, 'idleSeconds')) {
     const local = localPlugins.turnNotifyIdleSeconds
     const remote = turnNotify.idleSeconds
     if (!deepEqual(local, remote)) {
@@ -1488,8 +1585,12 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
     }
   }
 
-  const marketSettings = pluginSettings['@deepseek-ai/dsh-plugin-market']
-    ?? pluginSettings['@deepseek-ai/dsh-experimental-plugin-market-bundle']
+  const marketInCloud = remotePluginNames.has('@deepseek-ai/dsh-plugin-market')
+    || remotePluginNames.has('@deepseek-ai/dsh-experimental-plugin-market-bundle')
+  const marketSettings = marketInCloud
+    ? (pluginSettings['@deepseek-ai/dsh-plugin-market']
+      ?? pluginSettings['@deepseek-ai/dsh-experimental-plugin-market-bundle'])
+    : undefined
   if (isObject(marketSettings) && Object.hasOwn(marketSettings, 'indexes')) {
     const local = localPlugins.pluginMarketIndexes
     const remote = marketSettings.indexes
@@ -1569,7 +1670,7 @@ function buildPlan(ctx, manifest, bundles, snapshot) {
   // values do become rows. This is what keeps personalization dynamic without
   // a maintained per-plugin field list.
   const discoveredPluginSettings = readDynamicPluginSettings(bundles, snapshot)
-  for (const plugin of manifest.plugins) {
+  for (const plugin of remotePlugins) {
     const local = discoveredPluginSettings.get(plugin.name)
     if (!local) continue
     const covered = FRIENDLY_PLUGIN_FIELDS[plugin.name] ?? new Set()
@@ -2776,4 +2877,13 @@ export function apply(ctx, config = {}) {
     auth: 'required',
     handler: uploadHandler,
   }), 'dsh-config-sync: upload route')
+}
+
+// Internal helpers exported for the repository's unit tests.
+export {
+  buildDynamicPluginCollections,
+  buildPlan,
+  buildUploadManifest,
+  isManagedPluginBundle,
+  validateManifest,
 }

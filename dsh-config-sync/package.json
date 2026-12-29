@@ -1,9 +1,12 @@
 {
   "name": "@local/dsh-config-sync",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
-  "description": "在 DSH 里动态同步本机已安装的插件及其设置，并维护 DSH 设置；确认后可保存到云端，不静默安装、不静默覆盖。",
+  "description": "在 DSH 里动态同步本机已启用的插件（含同步器自身）及其设置，并维护 DSH 设置；确认后可保存到云端，缺失的插件可按云端配置安装，不静默覆盖。",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -18,6 +21,7 @@
     "locale/*.json",
     "icon.svg",
     "docs",
+    "test",
     "README.md"
   ],
   "dsh": {

@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
       conflict: 'status.conflict',
       error: 'status.error',
     }
-    const PLUGIN_KINDS = ['plugin-install', 'plugin-version', 'plugin-enabled']
+    const PLUGIN_KINDS = ['plugin-install', 'plugin-version', 'plugin-enabled', 'plugin-cloud-missing']
 
     const zh = {
       'panel.title': '个人配置同步',
@@ -84,6 +84,8 @@ window.__ModuleLoader__.load({
       'diff.needChoice': '先选择要保留哪一项',
       'diff.needRemote': '至少选一项“用云端配置”后才能应用选择',
       'diff.selectionSummary': '已选择用云端配置的 {remote} 项、保留本机的 {local} 项、未处理 {unhandled} 项。',
+      'diff.cloudMissingHint': '保存到云端时添加',
+      'diff.cloudMissingSummary': '另有 {count} 个已启用的插件仅本机有，点“保存到云端”会加入云端清单。',
       'diff.upToDate': '已是最新，没有需要处理的差异。',
       'confirm.title': '确认应用选择',
       'confirm.description': '应用后，下面这些选择会写入这台电脑；未处理的项目保持本机现状。',
@@ -206,6 +208,8 @@ window.__ModuleLoader__.load({
       'diff.needChoice': 'Choose at least one item first',
       'diff.needRemote': 'Choose at least one item to use the cloud configuration first',
       'diff.selectionSummary': 'From cloud configuration: {remote}; kept local: {local}; not handled: {unhandled}.',
+      'diff.cloudMissingHint': 'Added when saving to cloud',
+      'diff.cloudMissingSummary': '{count} enabled plugin(s) exist only on this computer; “Save to cloud” adds them to the cloud snapshot.',
       'diff.upToDate': 'Everything is up to date. No differences to handle.',
       'confirm.title': 'Confirm selections',
       'confirm.description': 'These choices will be written to this computer. Items you do not handle stay as they are.',
@@ -1044,6 +1048,13 @@ window.__ModuleLoader__.load({
       .dcs-value.dcs-is-unset {
         color: var(--dsw-alias-label-secondary);
       }
+      .dcs-cloud-missing-hint {
+        display: inline-block;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
       .dcs-choice-group {
         display: flex;
         flex-wrap: wrap;
@@ -1103,6 +1114,16 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary);
         font-size: 12.5px;
         line-height: 1.5;
+      }
+      .dcs-selection-summary-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .dcs-selection-summary-info {
+        color: var(--dsw-alias-label-primary);
+        font-weight: 500;
       }
       .dcs-footer-actions {
         display: flex;
@@ -1423,14 +1444,23 @@ window.__ModuleLoader__.load({
       return rows
     }
 
+    function isActionableRow(row) {
+      return Boolean(row) && row.actionable !== false
+    }
+
     function summarizeSelection(rows, choices) {
       let remote = 0
       let local = 0
       let unhandled = 0
+      let pendingCloud = 0
       let install = 0
       let update = 0
       let enable = 0
       for (const row of rows) {
+        if (!isActionableRow(row)) {
+          pendingCloud += 1
+          continue
+        }
         const value = choices[rowKey(row)]
         if (value === 'remote') {
           remote += 1
@@ -1443,14 +1473,16 @@ window.__ModuleLoader__.load({
           unhandled += 1
         }
       }
-      return { remote, local, unhandled, total: rows.length, install, update, enable }
+      return { remote, local, unhandled, total: rows.length, install, update, enable, pendingCloud }
     }
 
     // Every visible difference starts on the safe choice: keep this computer.
     // A row only needs an explicit choice once the user switches it to cloud.
     function localChoicesForState(state) {
       const choices = {}
-      for (const row of flattenRows(visibleGroups(state))) choices[rowKey(row)] = 'local'
+      for (const row of flattenRows(visibleGroups(state))) {
+        if (isActionableRow(row)) choices[rowKey(row)] = 'local'
+      }
       return choices
     }
 
@@ -1939,7 +1971,9 @@ window.__ModuleLoader__.load({
       const chooseAll = (value) => {
         if (busy) return
         const next = {}
-        for (const row of rows) next[rowKey(row)] = value
+        for (const row of rows) {
+          if (isActionableRow(row)) next[rowKey(row)] = value
+        }
         setChoices(next)
       }
 
@@ -2005,6 +2039,7 @@ window.__ModuleLoader__.load({
         const sentChoices = {}
         if (!uploadMode) {
           for (const row of rows) {
+            if (!isActionableRow(row)) continue
             const key = rowKey(row)
             if (choices[key] === 'local' || choices[key] === 'remote') sentChoices[key] = choices[key]
           }
@@ -2498,34 +2533,39 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dcs-value' + (remoteValue.unset ? ' dcs-is-unset' : '') }, remoteValue.text),
         ),
         h('td', { className: 'dcs-cell-choice' },
-          h('div', {
-            className: 'dcs-choice-group',
-            role: 'group',
-            'aria-label': t('diff.choiceGroupAria', { title }),
-          },
-          h('button', {
-            type: 'button',
-            className: 'dcs-choice',
-            'aria-pressed': selected === 'local',
-            'aria-label': t('diff.choiceAria', { title, action: localLabel }),
-            title: selected === 'local' ? t('diff.clearChoice') : undefined,
-            disabled: busy,
-            'data-dcs-choice': 'local',
-            'data-dcs-row': key,
-            onClick: () => choose(key, 'local'),
-          }, localLabel),
-          h('button', {
-            type: 'button',
-            className: 'dcs-choice',
-            'aria-pressed': selected === 'remote',
-            'aria-label': t('diff.choiceAria', { title, action: remoteLabel }),
-            title: selected === 'remote' ? t('diff.clearChoice') : undefined,
-            disabled: busy,
-            'data-dcs-choice': 'remote',
-            'data-dcs-row': key,
-            onClick: () => choose(key, 'remote'),
-          }, remoteLabel),
-          ),
+          isActionableRow(row)
+            ? h('div', {
+              className: 'dcs-choice-group',
+              role: 'group',
+              'aria-label': t('diff.choiceGroupAria', { title }),
+            },
+            h('button', {
+              type: 'button',
+              className: 'dcs-choice',
+              'aria-pressed': selected === 'local',
+              'aria-label': t('diff.choiceAria', { title, action: localLabel }),
+              title: selected === 'local' ? t('diff.clearChoice') : undefined,
+              disabled: busy,
+              'data-dcs-choice': 'local',
+              'data-dcs-row': key,
+              onClick: () => choose(key, 'local'),
+            }, localLabel),
+            h('button', {
+              type: 'button',
+              className: 'dcs-choice',
+              'aria-pressed': selected === 'remote',
+              'aria-label': t('diff.choiceAria', { title, action: remoteLabel }),
+              title: selected === 'remote' ? t('diff.clearChoice') : undefined,
+              disabled: busy,
+              'data-dcs-choice': 'remote',
+              'data-dcs-row': key,
+              onClick: () => choose(key, 'remote'),
+            }, remoteLabel),
+            )
+            : h('span', {
+              className: 'dcs-cloud-missing-hint',
+              'data-dcs-cloud-missing': '',
+            }, t('diff.cloudMissingHint')),
         ),
         )
       })
@@ -2569,11 +2609,17 @@ window.__ModuleLoader__.load({
         ),
         groupNodes,
         h('div', { className: 'dcs-diff-footer' },
-          h('p', { className: 'dcs-selection-summary' }, t('diff.selectionSummary', {
-            remote: stats.remote,
-            local: stats.local,
-            unhandled: stats.unhandled,
-          })),
+          h('div', { className: 'dcs-selection-summary-wrap' },
+            h('p', { className: 'dcs-selection-summary' }, t('diff.selectionSummary', {
+              remote: stats.remote,
+              local: stats.local,
+              unhandled: stats.unhandled,
+            })),
+            stats.pendingCloud > 0
+              ? h('p', { className: 'dcs-selection-summary dcs-selection-summary-info' },
+                t('diff.cloudMissingSummary', { count: stats.pendingCloud }))
+              : null,
+          ),
           h('div', { className: 'dcs-footer-actions' },
             h('button', {
               type: 'button',
