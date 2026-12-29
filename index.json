@@ -139,6 +139,66 @@
       ]
     },
     {
+      "name": "@local/dsh-gitsnap",
+      "title": {
+        "en": "GitSnap snapshots",
+        "zh": "GitSnap 快照"
+      },
+      "description": {
+        "zh": "在 DSH 对话顶栏「快照」页签为 projects 下的 Git 项目生成并保存 GitSnap 兼容快照；项目路径可手动修改/自动识别，不要求工作区在项目内；版本号、标题、发布说明由模型按内置规则生成，支持自动/手动、AGENT 提示语与备注、只改说明不改哈希。",
+        "en": "Generate and save GitSnap-compatible snapshots from the DSH Snapshots tab. The project path can be edited or auto-detected, and the workspace does not need to be inside the project. The model generates version, title and release notes from built-in rules; supports automatic/manual modes, optional agent prompt and note, and description edits without changing the hash."
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-gitsnap"
+      },
+      "versions": [
+        {
+          "version": "2.9.0",
+          "publishTimestamp": 1798507911,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "0ea5033248a52f968f03fc0d5e5e0d3db99e1ff8",
+            "path": "dsh-gitsnap"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@local/dsh-quick-switch",
+      "title": {
+        "en": "Quick switch",
+        "zh": "快捷切换"
+      },
+      "description": {
+        "zh": "用快捷键回到最近活跃的聊天，切换当前工作区的聊天和工作区；「循环切换」默认关闭。设置在本插件页面，键位可在 DSH 快捷键设置中修改。",
+        "en": "Use shortcuts to return to your last active chat, switch chats in the current workspace, and move between workspaces. Cycle switching is off by default; settings and current keys are on this plugin's page."
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-quick-switch"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798507911,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "0ea5033248a52f968f03fc0d5e5e0d3db99e1ff8",
+            "path": "dsh-quick-switch"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
+    },
+    {
       "name": "@local/dsh-config-sync",
       "title": {
         "en": "Personal config sync",
@@ -153,6 +213,19 @@
         "directory": "dsh-config-sync"
       },
       "versions": [
+        {
+          "version": "0.7.0",
+          "publishTimestamp": 1798507911,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "f602a80b7cdcfe4979124171caaff6fab0d691c1",
+            "path": "dsh-config-sync"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
         {
           "version": "0.6.2",
           "publishTimestamp": 1797792721,
