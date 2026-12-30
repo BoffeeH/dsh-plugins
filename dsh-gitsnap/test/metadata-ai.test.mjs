@@ -7,6 +7,7 @@ import {
   STYLE_RELEASE_NOTE_MAX_ITEMS,
   buildMetadataPrompt,
   countReleaseNoteItemsInCategory,
+  findChangeOverSplitPairs,
   findFeatureOverSplitPairs,
   findOverlongReleaseNoteItems,
   generateMetadataWithLlm,
@@ -153,6 +154,65 @@ test('the feature over-split guard flags an entry plus its recalculation and all
     && error.message.includes('重算倍数'))
   const merged = 'feat:\n1. 看板弹窗新增倍数口径三档切换并重算倍数'
   assert.equal(parseGeneratedMetadata(JSON.stringify({ version: 'v1.9.1', title: '看板弹窗倍数口径三档切换', body: merged }), { allowedVersions }).metadata.body, merged)
+})
+
+test('change items about the same object are one content optimization', () => {
+  const splitBody = 'change:\n1. 晨报仅展示至少有一条线索的重点/观察\n2. 晨报预期次数最多显示两位小数'
+  const pairs = findChangeOverSplitPairs(splitBody)
+  assert.equal(pairs.length, 1)
+  assert.equal(pairs[0].first.number, 1)
+  assert.equal(pairs[0].second.number, 2)
+  assert.deepEqual(pairs[0].shared, ['晨报'])
+  assert.deepEqual(findChangeOverSplitPairs('change:\n1. 新增客户导出\n2. 新增权限审批'), [])
+  assert.deepEqual(findChangeOverSplitPairs('change:\n1. 批次验证改按实收月锚定\n2. 协议前缀改为车队/T码/E码'), [])
+  assert.deepEqual(findChangeOverSplitPairs('feat:\n1. 晨报仅展示有线索的重点观察\n2. 晨报预期最多两位小数'), [])
+  // Shared action words, generic phrases, word roots and years are not a shared optimization object.
+  for (const falsePair of [
+    '1. 隐藏没有数据的图表\n2. 隐藏空的分组标题',
+    '1. 限制导出文件大小\n2. 限制附件上传数量',
+    '1. 只展示有线索的重点\n2. 只展示启用中的账号',
+    '1. 不再展示零值行\n2. 不再展示空分组',
+    '1. 订单列表新增状态筛选\n2. 订单详情增强金额展示',
+    '1. 2026年1月报表导出修正\n2. 2026年2月报表排序调整',
+    '1. 批量更新保单状态\n2. 批量更新客户标签',
+    '1. 手动删除重复行\n2. 手动删除空分组',
+    '1. 一键删除已读通知\n2. 一键删除历史消息',
+    '1. 首次展示引导提示\n2. 首次展示隐私弹窗',
+    '1. 页面上展示版本号\n2. 页面上展示更新时间',
+  ]) assert.deepEqual(findChangeOverSplitPairs(`change:\n${falsePair}`), [], `unexpected same-object hit: ${falsePair}`)
+  const leadingAction = findChangeOverSplitPairs('change:\n1. 限制晨报预期次数为两位小数\n2. 晨报仅展示有线索重点观察')
+  assert.equal(leadingAction.length, 1)
+  assert.deepEqual(leadingAction[0].shared, ['晨报'])
+  for (const [first, second] of [
+    ['晨报仅展示有线索重点观察', '晨报小数位数最多显示两位小数'],
+    ['晨报仅展示有线索重点观察', '晨报金额最多显示两位小数'],
+    ['优化了晨报展示范围', '调整晨报小数精度'],
+  ]) {
+    const hit = findChangeOverSplitPairs(`change:\n1. ${first}\n2. ${second}`)
+    assert.equal(hit.length, 1, `expected same-object hit: ${first} / ${second}`)
+    assert.deepEqual(hit[0].shared, ['晨报'])
+  }
+
+  const merged = 'change:\n1. 晨报仅展示有线索重点观察，预期最多两位小数'
+  assert.ok(Array.from(merged.split('\n')[1].slice(3)).length <= 25)
+  const parsed = () => parseGeneratedMetadata(JSON.stringify({ version: 'v1.9.1', title: '晨报内容优化', body: splitBody }), { allowedVersions })
+  assert.throws(parsed, error => error.message.includes('疑似把同一个优化对象的多个微调拆成多条 change')
+    && error.message.includes('第 1 条')
+    && error.message.includes('第 2 条')
+    && error.message.includes('晨报'))
+  assert.equal(parseGeneratedMetadata(JSON.stringify({ version: 'v1.9.1', title: '晨报内容优化', body: merged }), { allowedVersions }).metadata.body, merged)
+
+  const bothSplit = `feat:\n1. 看板与弹窗新增倍数口径三档切换\n2. 剔除全司整体或使用性质加权后重算倍数\n\n${splitBody}`
+  assert.throws(() => parseGeneratedMetadata(JSON.stringify({ version: 'v1.9.1', title: '晨报内容优化', body: bothSplit }), { allowedVersions }),
+    error => error.message.includes('疑似把同一个新功能拆成多条 feat') && error.message.includes('疑似把同一个优化对象的多个微调拆成多条 change'))
+
+  for (const phrase of [
+    'change: 类优化也按“同一个优化对象 / 内容主题”归并',
+    '“晨报仅展示至少有一条线索的重点/观察”和“晨报预期次数最多显示两位小数”都是晨报内容优化，只能合并成 1. 一条',
+    'change: 同理按优化对象/主题计数',
+    'change: 也按同一个优化对象/内容主题计数',
+    '对 change: 也逐条自检',
+  ]) assert.ok(METADATA_SYSTEM_PROMPT.includes(phrase), `missing change-grouping rule: ${phrase}`)
 })
 
 test('the model payload carries the previous-snapshot-to-worktree diff and excludes the last chat message', () => {
@@ -599,6 +659,34 @@ test('generateMetadataWithLlm retries a feature split and asks for one feat item
   assert.match(calls[1].messages[0].content[0].text, /第 2 条/)
   assert.equal(result.metadata.body, merged)
   assert.equal(countReleaseNoteItemsInCategory(result.metadata.body, 'feat'), 1)
+})
+
+test('generateMetadataWithLlm retries same-object change tweaks as one optimization', async () => {
+  const split = 'change:\n1. 晨报仅展示至少有一条线索的重点/观察\n2. 晨报预期次数最多显示两位小数'
+  const merged = 'change:\n1. 晨报仅展示有线索重点观察，预期最多两位小数'
+  const { ctx, calls } = fakeContext([
+    [{ type: 'text-delta', text: JSON.stringify({ version: 'v1.9.1', title: '晨报内容优化', body: split }) }, { type: 'finish', reason: { kind: 'stop' } }],
+    [{ type: 'text-delta', text: JSON.stringify({ version: 'v1.9.1', title: '晨报内容优化', body: merged }) }, { type: 'finish', reason: { kind: 'stop' } }],
+  ])
+  const result = await generateMetadataWithLlm(ctx, {
+    session: { requestHeader: () => ({ config: { provider: 'deepseek-account', model: 'deepseek-flash' } }) },
+    project: { name: 'test', path: 'D:\\Tools\\projects\\test' },
+    branch: '主分支',
+    versionHints: hints,
+    snapshots: [{ version: 'v1.9.0', title: '旧功能' }],
+    evidence: {
+      changes: [{ status: 'M', file: 'morning-report.js' }], changeCount: 1,
+      diff: '+ morning report content tweaks', diffTruncated: false, untrackedFiles: [],
+    },
+    now: '2026-12-30T00:50:00.000Z',
+  })
+  assert.equal(calls.length, 2)
+  assert.match(calls[1].messages[0].content[0].text, /上一次输出未通过校验/)
+  assert.match(calls[1].messages[0].content[0].text, /疑似把同一个优化对象的多个微调拆成多条 change/)
+  assert.match(calls[1].messages[0].content[0].text, /第 1 条/)
+  assert.match(calls[1].messages[0].content[0].text, /第 2 条/)
+  assert.equal(result.metadata.body, merged)
+  assert.equal(countReleaseNoteItemsInCategory(result.metadata.body, 'change'), 1)
 })
 
 test('generateMetadataWithLlm surfaces a model needsInfo outcome without inventing fields', async () => {

@@ -17,17 +17,17 @@ export const STYLE_RELEASE_NOTE_MAX_ITEMS = 4
 
 export const RELEASE_NOTES_RULES = `【发布说明内容】
 1. 这是给未来的我快速回顾版本内容用的：关键改动不能丢，细枝末节不要写。这是给用户看的版本摘要，不是代码审查记录、修复步骤清单或工作日志。
-2. 一条只写一个实际改动，写结果不写实现。这里“一条”的单位是用户能感知到的独立问题或功能，不是代码改动点、diff 片段、文件、函数、提交或修复步骤。同一改动的细节不要拆成多条，例如“同地点圆圈抖动”只写“修复同地点圆圈重合”，不要写成“按金额抖动 / 相邻地点自动归组 / 金额越大越靠近原点”三条；但不同关键改动也不能合并成模糊一条。同一个 bug 的根因、修复、历史数据兼容、兜底、只读保留、导出保护、缓存或刷新恢复等，即使分布在多个代码块，也都只是这一个 bug 的配套实现，只能合并成一条。同一个新功能也只有一个条目：它的入口/开关、档位/选项、选中后重算或展示的结果、在多个页面共用、刷新或重开后的保持，都只是这一个功能的侧面。例如“维度看板与弹窗新增倍数口径三档切换”“剔除全司整体/使用性质加权后重算预期倍数”“看板与弹窗共用口径状态并持久保持”是同一个功能的入口、口径效果与配套状态，只能合并成 feat: 下的 1. 一条，不能分别写成 1.、2.、3. 三条。
+2. 一条只写一个实际改动，写结果不写实现。这里“一条”的单位是用户能感知到的独立问题或功能，不是代码改动点、diff 片段、文件、函数、提交或修复步骤。同一改动的细节不要拆成多条，例如“同地点圆圈抖动”只写“修复同地点圆圈重合”，不要写成“按金额抖动 / 相邻地点自动归组 / 金额越大越靠近原点”三条；但不同关键改动也不能合并成模糊一条。同一个 bug 的根因、修复、历史数据兼容、兜底、只读保留、导出保护、缓存或刷新恢复等，即使分布在多个代码块，也都只是这一个 bug 的配套实现，只能合并成一条。同一个新功能也只有一个条目：它的入口/开关、档位/选项、选中后重算或展示的结果、在多个页面共用、刷新或重开后的保持，都只是这一个功能的侧面。例如“维度看板与弹窗新增倍数口径三档切换”“剔除全司整体/使用性质加权后重算预期倍数”“看板与弹窗共用口径状态并持久保持”是同一个功能的入口、口径效果与配套状态，只能合并成 feat: 下的 1. 一条，不能分别写成 1.、2.、3. 三条。change: 类优化也按“同一个优化对象 / 内容主题”归并：针对同一个页面、板块或同一块内容（如晨报）的展示条件、显示精度、文案、排序等多个微调，是这个对象的一次内容优化，只能写成 change: 下的一条；例如“晨报仅展示至少有一条线索的重点/观察”和“晨报预期次数最多显示两位小数”都是晨报内容优化，只能合并成 1. 一条（如“晨报仅展示有线索重点观察，预期最多两位小数”），不能拆成 1.、2. 条。
 3. 要保留用户能直接感知的关键字段、名称、入口、分类、口径、排序、分页、按钮或交互结果，例如“归属机构改查勘员/定损员机构”不能丢；但每条最多 25 个字，写不下时只保留最能说明改动的核心结果和 1–2 个关键术语，其余细节舍弃，不得超字数。
 4. 实现方式、根因分析、修复步骤、像素级微调、同类小修、内部清理、数据兼容/兜底、缓存/异步刷新/导出保护等配套改动都属于细枝末节：不要单独成条，也不要写进该条；不要写“重构管线、改为内联、显式定位、SVG 渲染”这类实现描述。除非它本身就是另一个用户可独立感知的功能或问题，才按规则 9 单独判断。
-5. 每条都必须有实际信息量；不写空话、套话和无影响的点。每增加一条编号，都必须多一个用户能独立感知的问题或功能，不能只是多一个代码改动点。把同一功能的入口和口径效果、共用状态分列成多条，不算多了一个独立功能。
+5. 每条都必须有实际信息量；不写空话、套话和无影响的点。每增加一条编号，都必须多一个用户能独立感知的问题或功能，不能只是多一个代码改动点。把同一功能的入口和口径效果、共用状态分列成多条，不算多了一个独立功能；同一优化对象/主题的多个 change 微调拆成多条，也不算多个独立改动。
 6. 不得编造，以实际改动、我给的条目或 git diff/log 为准；信息不足先问我。发布说明的唯一总结依据是上一版快照到当前工作区的实际差异，不得照着某条聊天消息、自然需求提示语或上一版发布说明复述。
 7. 交付只更新不带数据版时写“chore: 仅更新不带数据版本”；只改数据或兜底版时如实写。
 8. 发布说明必须使用有序编号：每个分类标题单独占一行（例如 feat:、fix:、change:、style:、chore:），其下每条以“1. ”“2. ”“3. ”开头；每个分类都独立从 1. 开始连续编号，换到下一个分类时重新从 1. 开始。禁止用“- ”“* ”等无序符号。
 9. 条目数量只按用户能感知到的独立问题/功能计算。本轮只有一个 bug 时，fix: 下只能有 1. 一条，不能出现 2.、3.、4.。不要把“主问题、保留历史选择、导出保留规则、刷新恢复”这类同一 bug 的不同实现侧面拆成多条。只有一个 bug 时的正确示例（仅示意归并口径，不要照抄文字）：
 fix:
 1. 修复审批端打开询价助手时需要重新选择业务板块的问题
-只有互不相关的用户可见问题/功能才分别编号；不要把根因、修复步骤或为修复而改动的多个位置算成多条。feat: 同理只按独立新功能计数：一个开关或口径切换的档位、选中后重算的数值、是否在别处共用、是否刷新保持，都是这同一个功能，只能写一条；不要拆成“新增切换、重算预期倍数、共用并持久保持”多条。
+只有互不相关的用户可见问题/功能才分别编号；不要把根因、修复步骤或为修复而改动的多个位置算成多条。feat: 同理只按独立新功能计数：一个开关或口径切换的档位、选中后重算的数值、是否在别处共用、是否刷新保持，都是这同一个功能，只能写一条；不要拆成“新增切换、重算预期倍数、共用并持久保持”多条。change: 同理按优化对象/主题计数：同一对象（如晨报）的多个展示条件、显示精度、文案、排序等微调，只能写一条，不能拆成多个微调点。
 10. 必须从上一版快照到当前工作区的完整实际差异来总结，不能根据某一条用户消息作答。一次改动可能经历多轮沟通、每个窗口只看到其中一条消息，但 gitDiff、changedFiles、untrackedFiles 包含从上一版快照以来的全部实际改动；漏掉 diff 中任何独立的用户可见改动都是错误的。
 11. 每条编号后的正文必须控制在 25 个字以内（标点、数字、字母都计入，不含“1. ”编号标记），越短越好；这是硬上限，超过 25 个字一律无效。发布说明是给未来的我回溯“可能有哪些改动”的线索，不是完整说明书：用“动作 + 对象 + 核心结果”写，删掉修饰语、完整列举、因果解释和重复上下文，保留最关键的改动线索；不能截断成半句话，超过 25 个字就重新概括。
 12. style: 这类纯样式、观感优化按“界面区域 + 体验目标”归并成主题，不按字号、留白、列宽、对齐、颜色、文案等零散微调点逐条写。通常归并为 3–4 条，例如：表格排版（字号放大、留白列宽重调、排序按钮对齐）合成一条；筛选改横滑与弹窗放大合成一条；取值或排序展示合成一条；视觉降噪（去正常徽标、弱化零值行、删说明文案）合成一条。同一主题下的多个前端微调必须合并；只有跨页面、跨区域且体验目标明显不同才再分条。不要为了凑条数硬拆，也不能压成空泛的“界面优化”。
@@ -77,10 +77,10 @@ ${TITLE_RULES}
 - diff 过大被截断、改动无法判断用户可见结果或证据不足时输出 needsInfo，不要猜，也不要退回去照抄聊天消息或旧说明。
 - version 必须严格从 nextVersionCandidates 的 patch、minor、major 三个值中选一个，按上面的版本号口径判断本轮应取哪一档；一轮混合改动取最高档，永不重号。无法判断或证据不足时输出 needsInfo，不要猜。
 - body 必须使用有序编号列表：每个分类标题单独一行（例如 feat:、fix:、change:、style:、chore:），其下每条写成“1. 内容”“2. 内容”，同一分类内从 1 开始逐条加 1，换分类重新从 1 开始。不得使用“- ”“* ”等无序符号，不要用 Markdown 加粗或代码块，也不要在一条里嵌套分点；没有分类时同样从 1. 开始顺次编号。唯一例外是规则 7 的单行“chore: 仅更新不带数据版本”。
-- body 的条目数等于用户能感知的独立问题/功能数，不等于 changedFiles、diff hunk、函数、提交或修复步骤的数量。先从整个实际 diff 找出全部用户可见改动，再把 diff 中所有为同一问题服务的页面修改、历史数据兼容、只读保留、导出保护、缓存/异步刷新恢复等实现都归并成同一条；本轮只有一个 bug 时，fix: 下只能写 1. 一条。不要按实现细节拆条，不要为了“写完整”添加条目，也不要把不同关键改动合成空话。只有互不相关的用户可见改动才分别编号，并严格遵守上面的编号和重新编号规则。feat: 也按一个完整新功能计数：同一个入口/开关的档位、选中后重算的结果、跨页共用与刷新保持都是同一功能的侧面，只能写一条；“看板与弹窗新增倍数口径三档切换”和“剔除全司整体/使用性质加权后重算预期倍数”不是两个功能，后者只是前者选中某档后的口径效果，不能再单独编号。不要拆成“入口切换 / 数值重算 / 状态保持”多条。若两条 feat 共享同一个业务词，且一条是入口/开关、另一条写“重算 / 重新计算 / 保持 / 持久 / 共用 / 共享”等效果或配套，必须视为同一功能并合并成一条。
+- body 的条目数等于用户能感知的独立问题/功能数，不等于 changedFiles、diff hunk、函数、提交或修复步骤的数量。先从整个实际 diff 找出全部用户可见改动，再把 diff 中所有为同一问题服务的页面修改、历史数据兼容、只读保留、导出保护、缓存/异步刷新恢复等实现都归并成同一条；本轮只有一个 bug 时，fix: 下只能写 1. 一条。不要按实现细节拆条，不要为了“写完整”添加条目，也不要把不同关键改动合成空话。只有互不相关的用户可见改动才分别编号，并严格遵守上面的编号和重新编号规则。feat: 也按一个完整新功能计数：同一个入口/开关的档位、选中后重算的结果、跨页共用与刷新保持都是同一功能的侧面，只能写一条；“看板与弹窗新增倍数口径三档切换”和“剔除全司整体/使用性质加权后重算预期倍数”不是两个功能，后者只是前者选中某档后的口径效果，不能再单独编号。不要拆成“入口切换 / 数值重算 / 状态保持”多条。若两条 feat 共享同一个业务词，且一条是入口/开关、另一条写“重算 / 重新计算 / 保持 / 持久 / 共用 / 共享”等效果或配套，必须视为同一功能并合并成一条。change: 也按同一个优化对象/内容主题计数：同一对象（如晨报）的展示条件、显示精度、文案、排序等微调只写一条；“晨报仅展示至少有一条线索的重点/观察”和“晨报预期次数最多显示两位小数”是同一个晨报内容优化，只能合并成一条，不能写成 1.、2. 两条。不要拆成“展示筛选 / 小数精度”多条。
 - style: 纯样式/观感优化的“一条”是一个用户能感受到的视觉或体验主题，不是一条 CSS 属性或一个微调点。按上述规则归并：同一区域同一目标的字号、留白、列宽、对齐等排版微调合一条；筛选布局与弹窗尺寸合一条；取值/排序展示合一条；徽标、零值弱化、说明文案等视觉降噪合一条。style: 下最多 4 条，通常就是这 4 个主题中有几个写几个；不要每个微调点单列，也不要合并成空泛“界面优化”。
 - 每条编号正文最多 25 个字（含标点、数字、字母，不含“1. ”编号标记），必须逐条数过字数再输出；超过 25 个字必须压缩改写，不能截断半句话。只要保留用户回溯改动所需的关键线索，不要展开完整字段清单、完整规则、实现过程或全部举例。
-- 输出前自检 body：逐条问“去掉这一条，用户是否能看出少了另一个独立问题或功能？”如果只是同一个 bug 的配套实现、兼容或保护，就合并回主条目并重新编号；一个 bug 最终只能留一条。对 feat: 也逐条自检：这一条是不是另一条所写功能的档位效果、共用行为或持久化配套？若是，合并回该功能并重新编号；一个独立新功能最终只留一条。再自检 style:：同一视觉/体验主题的多个前端微调是否被拆成多条；若是，必须按主题合并并重新编号，最终 style: 条数不超过 4。
+- 输出前自检 body：逐条问“去掉这一条，用户是否能看出少了另一个独立问题或功能？”如果只是同一个 bug 的配套实现、兼容或保护，就合并回主条目并重新编号；一个 bug 最终只能留一条。对 feat: 也逐条自检：这一条是不是另一条所写功能的档位效果、共用行为或持久化配套？若是，合并回该功能并重新编号；一个独立新功能最终只留一条。对 change: 也逐条自检：两条是否在同一个优化对象/内容主题上改动不同细节（如同为晨报的展示筛选与小数精度）？若是，按对象合并成一条并重新编号。再自检 style:：同一视觉/体验主题的多个前端微调是否被拆成多条；若是，必须按主题合并并重新编号，最终 style: 条数不超过 4。
 - title 只写本次整体改动的一句话摘要，严格遵守标题要求：删除冒号及之前的全部前缀，正文最多 20 个字，不带项目名、版本号、实现细节或文件清单；不要重复 version，不要写“vX.Y.Z”前缀。
 - body 保留换行（用 JSON 字符串的 \\n 表示）。
 
@@ -312,6 +312,72 @@ export function findFeatureOverSplitPairs(body) {
   return pairs
 }
 
+const CHANGE_ACTION_WORDS = [
+  '新增', '增加', '支持', '提供', '上线', '推出', '加入', '引入', '采用', '优化', '调整', '修复', '更新', '升级', '完善',
+  '改进', '提升', '降低', '减少', '去掉', '去除', '删除', '移除', '取消', '改为', '改成', '换成', '补充', '合并', '拆分',
+  '统一', '规范', '简化', '增强', '弱化', '隐藏', '限制', '允许', '禁止', '启用', '关闭', '默认', '现在', '目前', '同时',
+  '另外', '此外', '展示', '显示', '保留', '预期',
+]
+const CHANGE_LEADING_ACTION = new RegExp(`^(?:(?:${[...CHANGE_ACTION_WORDS, '只展示', '不再展示', '不再', '将', '把', '对', '为', '了'].join('|')})+)`)
+// A predicate marker ends the subject: “晨报 仅展示…” / “晨报 预期…” → both subjects are “晨报”.
+const CHANGE_PREDICATE_CUES = [
+  ...CHANGE_ACTION_WORDS, '仅', '只', '不再', '已', '未', '可', '会', '要', '能', '最多', '至少', '全部', '所有', '自动',
+  '超限', '分别', '共', '均', '都', '也', '再', '先', '直接',
+]
+
+function changeTopicSubject(text) {
+  let subject = normalizedFeatureText(text)
+  let previous
+  do {
+    previous = subject
+    subject = subject.replace(CHANGE_LEADING_ACTION, '')
+  } while (subject !== previous)
+  let cut = subject.length
+  for (const cue of CHANGE_PREDICATE_CUES) {
+    const index = subject.indexOf(cue)
+    if (index >= 0 && index < cut) cut = index
+  }
+  return subject.slice(0, cut)
+}
+
+// A subject must look like a UI/business object, not an adverb or manner modifier
+// (批量/手动/一键/首次/页面上 …) that happens to precede the first predicate.
+const CHANGE_OBJECT_SUFFIX = /(?:报|板|窗|表|卡|页|页面|库|图|中心|面板|入口|按钮|菜单|模块|功能|系统|设置|配置|流程|规则|字段|数据|信息|内容|文件|记录|报告|接口|文档|导出|导入|排序|筛选|分页|校验|审批|通知|消息|账号|客户|权限|角色|模板|步骤|提示|文案|格式|布局|样式|日期|时间|金额|次数|占比|数量|状态|版本|编号|名称|路径|链接|来源|渠道|维度|指标|口径|范围|任务|计划|日志|缓存|队列|批次|分组|标签|节点|附件|图片|视频|语音|邮件|短信|工单|订单|清单|单据|报表|表格|图表|首页|门户|工作台|大屏|地图|日历|时间线|抽屉|浮层|气泡|水印|图标|页脚|页头|表头|选项|开关|输入框|下拉框|搜索框|滚动条|进度条|提示框|对话框|导航栏|侧边栏|工具栏|状态栏|标题栏|标签页|选项卡|轮播图|骨架屏|保单|赔款|保费|报案|事故|线索|重点|观察|速览|协议|大案)$/u
+
+function looksLikeChangeSubject(subject) {
+  if (Array.from(subject).length < 2) return false
+  if (!/\p{Script=Han}/u.test(subject)) return false
+  if (FEATURE_SHARED_TERM_STOPLIST.has(subject)) return false
+  return CHANGE_OBJECT_SUFFIX.test(subject)
+}
+
+/**
+ * Heuristic guard for change entries: several tweaks to the same optimization
+ * object (e.g. 晨报 的展示筛选与小数精度) are one content optimization of that
+ * object. Compare the extracted subjects (before the first predicate), not raw
+ * common prefixes, so shared action words or word roots do not trigger. The
+ * shorter subject must look like an object and the longer one may append an
+ * attribute (晨报 / 晨报金额 => both belong to 晨报).
+ */
+export function findChangeOverSplitPairs(body) {
+  const items = listReleaseNoteItemsInCategory(body, 'change')
+  const pairs = []
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const first = items[i]
+      const second = items[j]
+      const a = changeTopicSubject(first.text)
+      const b = changeTopicSubject(second.text)
+      const shorter = Array.from(a).length <= Array.from(b).length ? a : b
+      const longer = shorter === a ? b : a
+      if (!longer.startsWith(shorter)) continue
+      if (!looksLikeChangeSubject(shorter)) continue
+      pairs.push({ first, second, shared: [shorter] })
+    }
+  }
+  return pairs
+}
+
 /**
  * Normalize only the generated title's shape: drop the prefix through a colon
  * and enforce a short, version-free body. Wording is never invented or filled.
@@ -377,10 +443,10 @@ export function parseGeneratedMetadata(rawText, { allowedVersions, existingVersi
       '模型生成的发布说明未按要求按分类使用独立编号：分类标题单独一行，每条写成“1. 内容”“2. 内容”，每个分类都从 1 重新开始；不能使用无序符号或普通段落。',
     )
   }
+  const groupingErrors = []
   const styleItemCount = countReleaseNoteItemsInCategory(numberedBody, 'style')
   if (styleItemCount > STYLE_RELEASE_NOTE_MAX_ITEMS) {
-    throw new GitSnapError(
-      'generation-invalid',
+    groupingErrors.push(
       `模型生成的 style: 有 ${styleItemCount} 条，超过样式类按主题归并的上限 ${STYLE_RELEASE_NOTE_MAX_ITEMS} 条。请把同一主题的前端微调合并：表格排版（字号、留白列宽、排序对齐）合一条，筛选横滑与弹窗放大合一条，取值/排序展示合一条，徽标/零值/说明文案等视觉降噪合一条；同一主题下多个微调不单列，压缩后重新输出。`,
     )
   }
@@ -390,11 +456,21 @@ export function parseGeneratedMetadata(rawText, { allowedVersions, existingVersi
       .slice(0, 4)
       .map(({ first, second }) => `第 ${first.number} 条“${first.text}”与第 ${second.number} 条“${second.text}”`)
       .join('；')
-    throw new GitSnapError(
-      'generation-invalid',
+    groupingErrors.push(
       `模型生成的发布说明疑似把同一个新功能拆成多条 feat: ${examples}。同一个功能的入口/开关与档位、选中后的重算/展示结果、跨页共用与刷新保持只能合并为 feat: 下的一条；请按“一个独立新功能一条”把效果与配套并回入口那条，压缩到 ${RELEASE_NOTE_ITEM_MAX_LENGTH} 字以内并重新编号后输出完整 body。`,
     )
   }
+  const changeSplitPairs = findChangeOverSplitPairs(numberedBody)
+  if (changeSplitPairs.length) {
+    const examples = changeSplitPairs
+      .slice(0, 4)
+      .map(({ first, second }) => `第 ${first.number} 条“${first.text}”与第 ${second.number} 条“${second.text}”`)
+      .join('；')
+    groupingErrors.push(
+      `模型生成的发布说明疑似把同一个优化对象的多个微调拆成多条 change: ${examples}。同一对象/内容主题（如晨报）的展示条件、显示精度、文案、排序等微调是这个对象的一次内容优化，只能合并为 change: 下的一条；请按“同一个优化对象/主题一条”合并，在 ${RELEASE_NOTE_ITEM_MAX_LENGTH} 字以内只保留核心结果，重新编号后输出完整 body。`,
+    )
+  }
+  if (groupingErrors.length) throw new GitSnapError('generation-invalid', groupingErrors.join('\n'))
   const overlongItems = findOverlongReleaseNoteItems(numberedBody)
   if (overlongItems.length) {
     const examples = overlongItems
