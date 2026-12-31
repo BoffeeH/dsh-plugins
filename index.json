@@ -474,6 +474,36 @@
           }
         }
       ]
+    },
+    {
+      "name": "@local/dsh-compaction-snapshots",
+      "title": {
+        "en": "Context compaction snapshots",
+        "zh": "保留式上下文压缩"
+      },
+      "description": {
+        "en": "Snapshot-preserving automatic context compaction: summarize only new dialogue after the latest snapshot; older snapshots stay read-only and newer information takes priority.",
+        "zh": "保留压缩快照的自动上下文压缩：只总结快照之后的新对话，旧快照只读保留并优先采用较新信息。"
+      },
+      "repository": {
+        "url": "https://github.com/BoffeeH/dsh-plugins",
+        "directory": "dsh-compaction-snapshots"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1798710368,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "f172218aa482282e62734b7e03bba4c8130ebc31",
+            "path": "dsh-compaction-snapshots"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        }
+      ]
     }
   ]
 }
