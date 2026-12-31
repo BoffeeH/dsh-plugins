@@ -5,10 +5,15 @@
  *   - a pill showing only the status word by default (occupancy percentage can
  *     be enabled from the plugin's own settings; the preference is stored in
  *     the Host config, not in browser storage);
+ *   - by default, hides DSH's built-in composer context-occupancy ring and its
+ *     breakdown panel so the health pill does not duplicate them (can be
+ *     turned off from the plugin's own settings);
  *   - a small panel with a cumulative health score, three token figures
- *     (conversation messages, used context, context window), a segmented
- *     occupancy bar, one merged "compression" line, and the handoff button
- *     (no settings view inside the panel anymore);
+ *     (conversation messages, used context, context window), a same-level
+ *     "compaction snapshot" detail row under messages, a segmented
+ *     occupancy bar, one merged "compression" line (with the removed-token
+ *     share of the window when known), and the handoff button (no settings
+ *     view inside the panel anymore);
  *   - an alert strip at level 2+ with just the status, the handoff button, and
  *     dismiss.
  *
@@ -48,30 +53,50 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Whether the Host-backed setting asks the pill to show occupancy. */
-    function showPercentFromConfig(form) {
+    /** Read one boolean Host-backed setting defensively. */
+    function configBoolean(form, field) {
       try {
         const state = form && typeof form.getSnapshot === 'function' ? form.getSnapshot() : null
         if (!state || state.status !== 'ready' || !state.value) return false
-        return state.value.showPercent === true
+        return state.value[field] === true
       } catch (_error) {
         return false
       }
     }
 
-    /** Follow the shared Host config form; stays OFF until a ready snapshot arrives. */
-    function useShowPercent(form) {
-      const [showPercent, setShowPercent] = React.useState(() => showPercentFromConfig(form))
+    /** Whether the Host-backed setting asks the pill to show occupancy. */
+    function showPercentFromConfig(form) {
+      return configBoolean(form, 'showPercent')
+    }
+
+    /** Whether the Host-backed setting asks us to hide DSH's built-in meter. */
+    function hideBuiltinMeterFromConfig(form) {
+      return configBoolean(form, 'hideBuiltinContextMeter')
+    }
+
+    /** Follow one boolean Host config field; stays OFF until a ready snapshot arrives. */
+    function useConfigBoolean(form, field) {
+      const [value, setValue] = React.useState(() => configBoolean(form, field))
       React.useEffect(() => {
         if (!form || typeof form.subscribe !== 'function') {
-          setShowPercent(false)
+          setValue(false)
           return undefined
         }
-        const sync = () => setShowPercent(showPercentFromConfig(form))
+        const sync = () => setValue(configBoolean(form, field))
         sync()
         return form.subscribe(sync)
-      }, [form])
-      return showPercent
+      }, [form, field])
+      return value
+    }
+
+    /** Follow the occupancy-percentage switch. */
+    function useShowPercent(form) {
+      return useConfigBoolean(form, 'showPercent')
+    }
+
+    /** Follow the switch that hides DSH's built-in context meter. */
+    function useHideBuiltinMeter(form) {
+      return useConfigBoolean(form, 'hideBuiltinContextMeter')
     }
 
     // ---------------------------------------------------------------------
@@ -142,6 +167,7 @@ window.__ModuleLoader__.load({
       'panel.unratedCompression': '还没收到压缩记录',
       'panel.usageLabel': '已用',
       'panel.messagesLabel': '对话消息',
+      'panel.snapshotLabel': '压缩快照',
       'panel.scoreLabel': '健康分',
       'panel.compressionLabel': '压缩',
       'panel.percentTitle': '已用 {current}（当前）· 会话峰值 {peak}（仅显示，不计入健康分）',
@@ -149,6 +175,8 @@ window.__ModuleLoader__.load({
       'panel.compositionTitleOther': '组成：系统提示词 {system} · 工具定义 {tools} · 对话消息 {messages} · 其他 {other}',
       'panel.messagesTitle': '对话消息约 {compact}（精确值 {raw}）',
       'panel.messagesTitlePercent': '对话消息约 {compact}（精确值 {raw}，占窗口 {percent}%）',
+      'panel.snapshotTitle': '压缩快照约 {compact}（精确值 {raw}）',
+      'panel.snapshotTitlePercent': '压缩快照约 {compact}（精确值 {raw}，占窗口 {percent}%）',
       'panel.figuresTitle': '已用 {used} / 窗口 {window}',
       'panel.barAria': '已用约 {percent}%：系统提示词约 {system}、工具定义约 {tools}、对话消息约 {messages}',
       'panel.barAriaOther': '已用约 {percent}%：系统提示词约 {system}、工具定义约 {tools}、对话消息约 {messages}、其他约 {other}',
@@ -157,14 +185,19 @@ window.__ModuleLoader__.load({
 
       'score.title': '健康分 {score}/100 · 整段压缩 {compaction} 轮 · 删减 {prune} 条',
       'score.titlePartial': '健康分不超过 {score}/100（数据未收齐，缺失项暂按 0 计）· 整段压缩 {compaction} 轮 · 删减 {prune} 条',
+      'score.titleWindow': '健康分 {score}/100 · 整段压缩 {compaction} 轮 · 删减 {prune} 条（占窗口约 {percent}%）',
+      'score.titlePartialWindow': '健康分不超过 {score}/100（数据未收齐，缺失项暂按 0 计）· 整段压缩 {compaction} 轮 · 删减 {prune} 条（占窗口约 {percent}%）',
 
       'compress.full': '整段 {count} 轮',
       'compress.removed': '删减 {count} 条',
+      'compress.removedWindow': '删减 {count} 条（占窗口约 {percent}%）',
       'compress.failed': '失败 {count}（不计入）',
       'compress.none': '无',
 
       'settings.showPercent': '在输入框下方显示占用百分比',
       'settings.description': '打开后，输入框下方的药丸会多显示当前占用百分比；修改后自动保存并立即生效。',
+      'settings.hideBuiltinMeter': '隐藏内置的上下文占用环',
+      'settings.hideBuiltinMeterDescription': '默认开启。打开后，隐藏输入框下方官方自带的「上下文已用 x%」圆环及其详情面板，避免与健康分的占用读数重复；健康分药丸和其他统计不受影响。',
       'settings.pending': '正在读取设置…如果长时间没有出现，请刷新页面。',
       'settings.unavailable': '当前无法编辑这项设置；请确认插件已启用，然后重试。',
       'settings.readOnly': '当前配置是只读的。',
@@ -223,6 +256,7 @@ window.__ModuleLoader__.load({
       'panel.unratedCompression': 'No compaction records yet',
       'panel.usageLabel': 'Used',
       'panel.messagesLabel': 'Messages',
+      'panel.snapshotLabel': 'Snapshot',
       'panel.scoreLabel': 'Score',
       'panel.compressionLabel': 'Compaction',
       'panel.percentTitle': 'Used {current} (current) · session peak {peak} (display only; not part of the health score)',
@@ -230,6 +264,8 @@ window.__ModuleLoader__.load({
       'panel.compositionTitleOther': 'Composition: system prompt {system} · tool definitions {tools} · messages {messages} · other {other}',
       'panel.messagesTitle': 'Messages ~{compact} (exactly {raw})',
       'panel.messagesTitlePercent': 'Messages ~{compact} (exactly {raw}, {percent}% of the window)',
+      'panel.snapshotTitle': 'Compaction snapshot ~{compact} (exactly {raw})',
+      'panel.snapshotTitlePercent': 'Compaction snapshot ~{compact} (exactly {raw}, {percent}% of the window)',
       'panel.figuresTitle': 'Used {used} / window {window}',
       'panel.barAria': 'About {percent}% used: system prompt ~{system}, tool definitions ~{tools}, conversation messages ~{messages}',
       'panel.barAriaOther': 'About {percent}% used: system prompt ~{system}, tool definitions ~{tools}, conversation messages ~{messages}, other ~{other}',
@@ -238,14 +274,19 @@ window.__ModuleLoader__.load({
 
       'score.title': 'Health score {score}/100 · whole-span compaction {compaction} rounds · pruning {prune} items',
       'score.titlePartial': 'Health score at most {score}/100 (data incomplete; missing factors count as 0) · whole-span compaction {compaction} rounds · pruning {prune} items',
+      'score.titleWindow': 'Health score {score}/100 · whole-span compaction {compaction} rounds · pruning {prune} items (about {percent}% of the window)',
+      'score.titlePartialWindow': 'Health score at most {score}/100 (data incomplete; missing factors count as 0) · whole-span compaction {compaction} rounds · pruning {prune} items (about {percent}% of the window)',
 
       'compress.full': 'whole-span ×{count}',
       'compress.removed': 'pruning ×{count}',
+      'compress.removedWindow': 'pruning ×{count} (about {percent}% of the window)',
       'compress.failed': 'failed ×{count} (not counted)',
       'compress.none': 'None',
 
       'settings.showPercent': 'Show occupancy percentage under the composer',
       'settings.description': 'When on, the pill under the composer also shows the current occupancy percentage. Changes save automatically and apply immediately.',
+      'settings.hideBuiltinMeter': 'Hide the built-in context meter',
+      'settings.hideBuiltinMeterDescription': 'On by default. Hides DSH’s own context-used ring and breakdown panel below the composer so they do not duplicate the health pill; the health pill and other statistics are unaffected.',
       'settings.pending': 'Loading settings… If this does not appear, refresh the page.',
       'settings.unavailable': 'These settings are unavailable right now. Make sure the plugin is enabled and try again.',
       'settings.readOnly': 'This configuration is read-only.',
@@ -838,6 +879,20 @@ window.__ModuleLoader__.load({
   font-weight: 400;
   color: var(--dsw-alias-label-secondary);
 }
+/* Retained compaction snapshot: same-level detail under 对话消息, never a bar
+   segment. Its dot uses the warning token so it cannot be mistaken for the
+   blue messages dot; the figures keep the messages row's type scale. */
+.cth-snapshot-line {
+  margin-top: 2px;
+}
+.cth-snapshot-swatch {
+  background: var(--dsw-alias-state-warn-primary);
+}
+.cth-snapshot-line[data-missing] .cth-msg-percent {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-secondary);
+}
 
 /* ---- Quiet reference line + ZONE 3 action row ---- */
 .cth-compression {
@@ -861,7 +916,8 @@ window.__ModuleLoader__.load({
   overflow-wrap: anywhere;
 }
 .cth-compression-part {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .cth-compression-sep {
   white-space: pre;
@@ -1227,6 +1283,21 @@ html:has(.cth-panel) .cth-alert-dock {
 }
     `
 
+    // Rendered only while the "hide built-in context meter" setting is on.
+    // DSH's own ContextMeter (ui-conversation) is the only direct <span> child
+    // of the composer dock that owns a dialog trigger; plugin entries live
+    // inside display:contents slot anchors. The aria-label rules also cover a
+    // breakdown panel that was already open when the setting changed.
+    const HIDE_BUILTIN_METER_CSS = `
+[data-composer-dock] > span:not([data-context-health-pill]):has(> button[aria-haspopup='dialog']),
+[data-composer-dock] button[aria-label^='上下文已用 '],
+[data-composer-dock] button[aria-label$=' of context used'],
+[role='dialog'][aria-label='上下文已用'],
+[role='dialog'][aria-label='of context used'] {
+  display: none !important;
+}
+    `
+
     // ---------------------------------------------------------------------
     // Pure model derivation (defensive against absent/malformed projections)
     // ---------------------------------------------------------------------
@@ -1286,6 +1357,28 @@ html:has(.cth-panel) .cth-alert-dock {
       const messageTokens = nonNegativeNumber(value.messageTokens)
       if (systemTokens === null || toolsTokens === null || messageTokens === null) return null
       return { systemTokens, toolsTokens, messageTokens }
+    }
+
+    /**
+     * Normalize the `contextSnapshots` wire view. Missing or malformed data
+     * (an older cached projection, a host without the new unit, or a damaged
+     * entry) returns null so the panel shows — instead of a fabricated 0.
+     */
+    function normalizeSnapshots(value) {
+      if (!isRecord(value) || !Array.isArray(value.snapshots)) return null
+      const snapshots = []
+      let tokens = 0
+      for (const entry of value.snapshots) {
+        if (!isRecord(entry)) return null
+        const seq = entry.seq
+        const count = entry.tokens
+        if (typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 0) return null
+        if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null
+        const safe = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(count))
+        tokens = Math.min(Number.MAX_SAFE_INTEGER, tokens + safe)
+        snapshots.push({ seq, tokens: safe })
+      }
+      return { snapshots, tokens }
     }
 
     // ---------------------------------------------------------------------
@@ -1465,13 +1558,14 @@ html:has(.cth-panel) .cth-alert-dock {
      * removed tokens into a percentage for the pruning term; if it is missing
      * while removed tokens exist, the score stays unrated rather than guessing.
      */
-    function deriveModel(healthRaw, pressureRaw, breakdownRaw, storedPeakRaw) {
+    function deriveModel(healthRaw, pressureRaw, breakdownRaw, storedPeakRaw, snapshotsRaw) {
       const health = normalizeHealth(healthRaw)
       const hasHealth = health !== null
       const counts = health ?? ZERO_COUNTS
 
       const pressure = isRecord(pressureRaw) ? pressureRaw : null
       const breakdown = normalizeBreakdown(breakdownRaw)
+      const snapshots = normalizeSnapshots(snapshotsRaw)
       const contextWindow = pressure === null ? null : positiveNumber(pressure.contextWindow)
       const projectedTokens = pressure === null ? null : nonNegativeNumber(pressure.projectedTokens)
       const pressureTokens = pressure === null ? null : nonNegativeNumber(pressure.pressureTokens)
@@ -1502,6 +1596,24 @@ html:has(.cth-panel) .cth-alert-dock {
       const messagesPercent = breakdown === null || contextWindow === null
         ? null
         : Math.min(100, Math.round((breakdown.messageTokens / contextWindow) * 100))
+
+      // Current retained compaction snapshots: a subset of conversation
+      // messages. Missing/malformed snapshot projection stays null (—), while
+      // a valid empty list is a real 0%. One decimal keeps small snapshots
+      // meaningful; the share is display-only and never enters the bar.
+      const snapshotTokens = snapshots === null ? null : snapshots.tokens
+      let snapshotPercent = null
+      if (snapshotTokens !== null && contextWindow !== null) {
+        const rounded = percentOneDecimal(snapshotTokens, contextWindow)
+        snapshotPercent = rounded === null ? null : Math.min(100, rounded)
+      }
+
+      // Share of the current window represented by the cumulative tokens
+      // actually removed by pruning. Only meaningful once pruning exists and
+      // only when the window is known; otherwise the old copy stays as-is.
+      const prunedRemovedPercent = hasHealth && contextWindow !== null && counts.prunedToolResults > 0
+        ? percentOneDecimal(counts.prunedRemovedTokens, contextWindow)
+        : null
 
       // Display-only high-water occupancy: current reading, persisted peak,
       // and the conservative floor implied by any completed compaction.
@@ -1543,6 +1655,10 @@ html:has(.cth-panel) .cth-alert-dock {
         approximate,
         messages: breakdown === null ? null : breakdown.messageTokens,
         messagesPercent,
+        snapshots,
+        snapshotTokens,
+        snapshotPercent,
+        prunedRemovedPercent,
         compactionPoints: compaction,
         prunePoints: prune,
         rawRiskPoints,
@@ -1559,8 +1675,9 @@ html:has(.cth-panel) .cth-alert-dock {
       const health = useProjection('contextHealth')
       const pressure = useProjection('contextPressure')
       const breakdown = useProjection('contextBreakdown')
+      const snapshots = useProjection('contextSnapshots')
       const storedPeak = usePeakPercent(sessionId)
-      const model = deriveModel(health, pressure, breakdown, storedPeak)
+      const model = deriveModel(health, pressure, breakdown, storedPeak, snapshots)
       React.useEffect(() => {
         if (model.peakPercent !== null && (storedPeak === null || model.peakPercent > storedPeak)) {
           writeStoredPeak(sessionId, model.peakPercent)
@@ -1589,6 +1706,23 @@ html:has(.cth-panel) .cth-alert-dock {
       }
       const m = n / 1_000_000
       return (m >= 100 ? String(Math.round(m)) : String(Math.round(m * 10) / 10)) + 'M'
+    }
+
+    /**
+     * Percentage with one decimal, rounded half up. Returns null when the
+     * operands cannot produce a finite non-negative share.
+     */
+    function percentOneDecimal(tokens, contextWindow) {
+      if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0) return null
+      if (typeof contextWindow !== 'number' || !Number.isFinite(contextWindow) || contextWindow <= 0) return null
+      const value = (tokens / contextWindow) * 100
+      if (!Number.isFinite(value)) return null
+      return Math.round(value * 10 + Number.EPSILON) / 10
+    }
+
+    /** Fixed one-decimal percentage text used by the compression copy. */
+    function formatPercent1(value) {
+      return value.toFixed(1)
     }
 
     /** Visible percentage; `~` marks projected/fallback estimates. */
@@ -1636,6 +1770,41 @@ html:has(.cth-panel) .cth-alert-dock {
       })
     }
 
+    /** Snapshot token reading: "—" when the projection is absent; "~0" for a real empty list. */
+    function snapshotText(model) {
+      if (model.snapshotTokens === null) return '—'
+      return '~' + compactTokens(model.snapshotTokens)
+    }
+
+    /**
+     * Snapshot share of the window: "—" when unknown, "0%" for no snapshot,
+     * otherwise one decimal (e.g. 0.7%), so small retained snapshots show up.
+     */
+    function snapshotPercentText(model) {
+      if (model.snapshotPercent === null) return '—'
+      if (model.snapshotTokens === 0) return '0%'
+      return formatPercent1(model.snapshotPercent) + '%'
+    }
+
+    /** Snapshot hover title: compact + exact raw count; omitted when unknown. */
+    function snapshotTitle(model, t) {
+      if (model.snapshotTokens === null) return undefined
+      const percent = model.snapshotPercent === null
+        ? '—'
+        : snapshotPercentText(model).replace('%', '')
+      return t(model.snapshotPercent === null ? 'panel.snapshotTitle' : 'panel.snapshotTitlePercent', {
+        compact: compactTokens(model.snapshotTokens),
+        raw: groupDigits(model.snapshotTokens),
+        percent,
+      })
+    }
+
+    /** One-decimal pruning share from a model; null when absent or unknown. */
+    function prunedRemovedShare(model) {
+      const value = model === null || model === undefined ? null : model.prunedRemovedPercent
+      return typeof value === 'number' && Number.isFinite(value) ? value : null
+    }
+
     /** Health score text; a leading ≤ marks an upper bound when data is incomplete. */
     function scoreText(model) {
       if (model.score === null) return '—'
@@ -1644,11 +1813,17 @@ html:has(.cth-panel) .cth-alert-dock {
 
     function scoreTitle(model, t) {
       if (model.score === null) return t('panel.scoreUnrated')
-      return t(model.scorePartial ? 'score.titlePartial' : 'score.title', {
+      const percent = prunedRemovedShare(model)
+      const key = model.scorePartial
+        ? (percent === null ? 'score.titlePartial' : 'score.titlePartialWindow')
+        : (percent === null ? 'score.title' : 'score.titleWindow')
+      const params = {
         score: formatScoreValue(model.score),
         compaction: model.health.completedCompactions,
         prune: model.health.prunedToolResults,
-      })
+      }
+      if (percent !== null) params.percent = formatPercent1(percent)
+      return t(key, params)
     }
 
     function statusText(model, t) {
@@ -1661,7 +1836,14 @@ html:has(.cth-panel) .cth-alert-dock {
       const parts = []
       const { completedCompactions, prunedToolResults, failedCompactions } = model.health
       if (completedCompactions > 0) parts.push(t('compress.full', { count: completedCompactions }))
-      if (prunedToolResults > 0) parts.push(t('compress.removed', { count: prunedToolResults }))
+      if (prunedToolResults > 0) {
+        // The window share belongs to the pruning clause and only appears when
+        // the window is known; without it the old wording is kept verbatim.
+        const percent = prunedRemovedShare(model)
+        parts.push(percent === null
+          ? t('compress.removed', { count: prunedToolResults })
+          : t('compress.removedWindow', { count: prunedToolResults, percent: formatPercent1(percent) }))
+      }
       if (failedCompactions > 0) parts.push(t('compress.failed', { count: failedCompactions }))
       return parts.length > 0 ? parts.join(' · ') : t('compress.none')
     }
@@ -2038,6 +2220,8 @@ html:has(.cth-panel) .cth-alert-dock {
       const parts = usageTextParts(model)
       const figuresHover = figuresTitle(model, t)
       const hasMessages = model.messages !== null
+      const hasSnapshots = model.snapshotTokens !== null
+      const snapshotPercent = snapshotPercentText(model)
       return h('div', { key: 'ctx', className: 'cth-ctx', 'data-cth-usage': '' },
         h('div', { className: 'cth-ctx-line' },
           h('span', { className: 'cth-ctx-left' },
@@ -2069,7 +2253,30 @@ html:has(.cth-panel) .cth-alert-dock {
               className: 'cth-msg-percent',
               'data-cth-message-percent': String(model.messagesPercent),
             }, model.messagesPercent + '%')),
-          h('span', { className: 'cth-msg-value' }, messagesText(model))))
+          h('span', { className: 'cth-msg-value' }, messagesText(model))),
+        // Subset detail of conversation messages: the compaction snapshot
+        // currently retained in the surface. It is intentionally not a bar
+        // segment; the warn-tinted dot separates it from the blue messages dot.
+        h('div', {
+          className: 'cth-msg-line cth-snapshot-line',
+          'data-missing': hasSnapshots ? undefined : '',
+          'data-cth-snapshot-line': '',
+        },
+          h('span', {
+            className: 'cth-msg cth-snapshot',
+            title: snapshotTitle(model, t),
+            'data-cth-snapshot': '',
+          },
+          hasSnapshots ? h('span', { className: 'cth-msg-swatch cth-snapshot-swatch', 'aria-hidden': true }) : null,
+          h('span', null, t('panel.snapshotLabel')),
+          h('span', {
+            className: 'cth-msg-percent cth-snapshot-percent',
+            'data-cth-snapshot-percent': model.snapshotPercent === null ? '' : String(model.snapshotPercent),
+          }, snapshotPercent),
+          h('span', {
+            className: 'cth-msg-value cth-snapshot-value',
+            'data-cth-snapshot-tokens': model.snapshotTokens === null ? '' : String(model.snapshotTokens),
+          }, snapshotText(model)))))
     }
 
     function renderHealthBody(model, t, seat) {
@@ -2103,32 +2310,33 @@ html:has(.cth-panel) .cth-alert-dock {
 
     // ---------------------------------------------------------------------
     // plugins.row.config — the plugin's own settings page
-    // (Plugins → the row → Configure). Only the percentage switch lives here.
+    // (Plugins → the row → Configure).
     // ---------------------------------------------------------------------
 
-    function ContextHealthSettings({ t, view, form }) {
-      const state = form && form.state
-      const showPercent = !!(state && state.status === 'ready' && state.value && state.value.showPercent === true)
+    const SETTING_ROWS = [
+      {
+        field: 'showPercent',
+        labelKey: 'settings.showPercent',
+        descriptionKey: 'settings.description',
+        dataAttribute: 'data-context-health-setting-show-percent',
+      },
+      {
+        field: 'hideBuiltinContextMeter',
+        labelKey: 'settings.hideBuiltinMeter',
+        descriptionKey: 'settings.hideBuiltinMeterDescription',
+        dataAttribute: 'data-context-health-setting-hide-builtin-meter',
+      },
+    ]
+
+    /** One native switch row backed by a Host config field. */
+    function ContextHealthSettingSwitch({ t, form, state, field, labelKey, descriptionKey, dataAttribute }) {
       const [saving, setSaving] = React.useState(false)
       const [message, setMessage] = React.useState(null)
       const rawId = String(React.useId()).replace(/[^\w-]/g, '') || '0'
-      const descriptionId = 'cth-settings-desc-' + rawId
-      const readOnlyId = 'cth-settings-readonly-' + rawId
-      const messageId = 'cth-settings-msg-' + rawId
-
-      if (view === 'summary') return h('span', null, t('settings.showPercent'))
-
-      const style = h('style', null, SETTINGS_CSS)
-      if (!form || !state || state.status === 'loading') {
-        return h('div', { className: 'cth-settings' },
-          style,
-          h('p', { className: 'cth-settings-muted', role: 'status', 'aria-live': 'polite' }, t('settings.pending')))
-      }
-      if (state.status !== 'ready') {
-        return h('div', { className: 'cth-settings' },
-          style,
-          h('p', { className: 'cth-settings-muted', role: 'status', 'aria-live': 'polite' }, t('settings.unavailable')))
-      }
+      const descriptionId = 'cth-settings-desc-' + field + '-' + rawId
+      const readOnlyId = 'cth-settings-readonly-' + field + '-' + rawId
+      const messageId = 'cth-settings-msg-' + field + '-' + rawId
+      const checked = !!(state && state.status === 'ready' && state.value && state.value[field] === true)
 
       const onToggle = async () => {
         if (saving || !state.writable) return
@@ -2136,7 +2344,7 @@ html:has(.cth-panel) .cth-alert-dock {
         setMessage(null)
         try {
           const accepted = await form.mutate(
-            [{ op: 'set', path: ['showPercent'], value: !showPercent }],
+            [{ op: 'set', path: [field], value: !checked }],
             state.revision,
           )
           setMessage({
@@ -2153,27 +2361,27 @@ html:has(.cth-panel) .cth-alert-dock {
         }
       }
 
-      const labelNode = h('span', { className: 'cth-setting-label' }, t('settings.showPercent'))
+      const labelNode = h('span', { className: 'cth-setting-label' }, t(labelKey))
       const switchNode = h('span', { className: 'cth-switch', 'aria-hidden': true },
         h('span', { className: 'cth-switch-thumb' }))
       const describedBy = [descriptionId, state.writable ? null : readOnlyId, message ? messageId : null]
         .filter(Boolean)
         .join(' ')
+      const buttonProps = {
+        type: 'button',
+        role: 'switch',
+        'aria-checked': checked,
+        className: 'cth-setting-row',
+        disabled: saving || !state.writable,
+        onClick: onToggle,
+        'aria-describedby': describedBy,
+      }
+      buttonProps[dataAttribute] = ''
       // The label and visual track belong to one native switch button;
       // Enter/Space activate it and the accessible name comes from the label.
-      return h('div', { className: 'cth-settings', 'data-context-health-settings-page': '' },
-        style,
-        h('button', {
-          type: 'button',
-          role: 'switch',
-          'aria-checked': showPercent,
-          className: 'cth-setting-row',
-          disabled: saving || !state.writable,
-          onClick: onToggle,
-          'aria-describedby': describedBy,
-          'data-context-health-setting-show-percent': '',
-        }, labelNode, switchNode),
-        h('p', { className: 'cth-settings-desc', id: descriptionId }, t('settings.description')),
+      return h(React.Fragment, { key: field },
+        h('button', buttonProps, labelNode, switchNode),
+        h('p', { className: 'cth-settings-desc', id: descriptionId }, t(descriptionKey)),
         state.writable ? null : h('p', { className: 'cth-settings-error', id: readOnlyId }, t('settings.readOnly')),
         message
           ? h('p', {
@@ -2188,6 +2396,41 @@ html:has(.cth-panel) .cth-alert-dock {
           : null)
     }
 
+    function ContextHealthSettings({ t, view, form }) {
+      const state = form && form.state
+
+      if (view === 'summary') {
+        return h('span', null, t('settings.showPercent'), ' · ', t('settings.hideBuiltinMeter'))
+      }
+
+      const style = h('style', null, SETTINGS_CSS)
+      if (!form || !state || state.status === 'loading') {
+        return h('div', { className: 'cth-settings' },
+          style,
+          h('p', { className: 'cth-settings-muted', role: 'status', 'aria-live': 'polite' }, t('settings.pending')))
+      }
+      if (state.status !== 'ready') {
+        return h('div', { className: 'cth-settings' },
+          style,
+          h('p', { className: 'cth-settings-muted', role: 'status', 'aria-live': 'polite' }, t('settings.unavailable')))
+      }
+
+      // Each switch owns its saving/message state and mutates exactly one
+      // Host config field.
+      return h('div', { className: 'cth-settings', 'data-context-health-settings-page': '' },
+        style,
+        SETTING_ROWS.map(row => h(ContextHealthSettingSwitch, {
+          key: row.field,
+          t,
+          form,
+          state,
+          field: row.field,
+          labelKey: row.labelKey,
+          descriptionKey: row.descriptionKey,
+          dataAttribute: row.dataAttribute,
+        })))
+    }
+
     // ---------------------------------------------------------------------
     // conversation.composer.dock — session-input pill + compact panel
     // (the hero home does not render this slot)
@@ -2196,6 +2439,7 @@ html:has(.cth-panel) .cth-alert-dock {
     function ContextHealthPill({ useProjection, useDocumentPortal, useInput, inputActions, sessionId, t, configForm }) {
       const model = useHealthModel(useProjection, sessionId)
       const showPercent = useShowPercent(configForm)
+      const hideBuiltinMeter = useHideBuiltinMeter(configForm)
       const [open, setOpen] = React.useState(false)
       const rootRef = React.useRef(null)
       const triggerRef = React.useRef(null)
@@ -2268,9 +2512,9 @@ html:has(.cth-panel) .cth-alert-dock {
         'aria-expanded': open,
         'aria-controls': panelId,
         'aria-label': ariaLabel,
-        // Full reading on hover too: the narrow-row reading may be ellipsized,
-        // and the percentage is hidden unless enabled in plugin settings.
-        title: ariaLabel,
+        // No native `title` here: it duplicated the full reading as a browser
+        // tooltip on hover. The full reading stays in aria-label for screen
+        // readers; panel-internal tooltips are separate and remain.
         onClick: toggleOpen,
         'data-cth-pill': '',
       },
@@ -2299,6 +2543,7 @@ html:has(.cth-panel) .cth-alert-dock {
         'data-cth-show-percent': showPercent ? 'true' : 'false',
       },
       h('style', { key: 'style' }, CSS),
+      hideBuiltinMeter ? h('style', { key: 'hide-builtin-meter' }, HIDE_BUILTIN_METER_CSS) : null,
       trigger,
       panel)
     }

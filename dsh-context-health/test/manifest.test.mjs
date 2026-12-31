@@ -11,7 +11,8 @@ const exists = (name) => fs.existsSync(path.join(ROOT, name))
 const readJson = (name) => JSON.parse(read(name))
 
 const pkg = readJson('package.json')
-const CLIENT_SOURCE = read('client.js')
+// Normalize CRLF checkouts (Windows pnpm/git) for the multiline source anchors below.
+const CLIENT_SOURCE = read('client.js').replace(/\r\n/g, '\n')
 
 // ---------------------------------------------------------------------------
 // Manifest + module contract
@@ -100,8 +101,9 @@ test('icon, patch, Host entry, and fold contract remain intact', () => {
   assert.ok(index.includes('await ctx.sessionProjections.register(contextHealthProjection)'))
   assert.ok(index.includes("import Schema from '@deepseek-ai/schemastery'"))
   assert.ok(index.includes('Schema.boolean().default(false).volatile()'), 'showPercent is a volatile Host config field')
+  assert.ok(index.includes('hideBuiltinContextMeter: Schema.boolean().default(true).volatile()'), 'hideBuiltinContextMeter is a volatile Host config field, on by default')
   assert.equal(/@deepseek-ai\//.test(fold), false)
-  assert.ok(fold.includes('export const CONTEXT_HEALTH_STATE_VERSION = 2'))
+  assert.ok(fold.includes('export const CONTEXT_HEALTH_STATE_VERSION = 3'))
   assert.ok(fold.includes('summary: false'))
   assert.ok(fold.includes('data.error === undefined'))
 })
@@ -200,6 +202,7 @@ test('Client module: react-only require, slot registrations, and zh/en dictionar
     'a11y.score', 'a11y.scorePartial',
     'score.title', 'score.titlePartial',
     'settings.showPercent', 'settings.description', 'settings.pending', 'settings.unavailable',
+    'settings.hideBuiltinMeter', 'settings.hideBuiltinMeterDescription',
     'settings.readOnly', 'settings.saving', 'settings.saved', 'settings.saveFailed', 'settings.saveError',
   ]) assert.ok(key in zh && key in en, `dictionary must define ${key}`)
   for (const key of [
@@ -314,13 +317,16 @@ function loadInstrumented({ localStorage } = {}) {
   const exposure = [
     'CONFIG_NAMESPACE', 'ROW_CONFIG_KEY', 'LEGACY_SHOW_PERCENT_KEY',
     'PEAK_STORAGE_PREFIX',
-    'clearLegacyShowPercent', 'showPercentFromConfig',
+    'clearLegacyShowPercent', 'showPercentFromConfig', 'hideBuiltinMeterFromConfig', 'configBoolean',
     'readStoredPeak', 'writeStoredPeak', 'normalizePeak',
     'deriveModel', 'statusText', 'percentText', 'scoreText', 'scoreTitle',
     'buildPillParts', 'buildPillAria', 'verdictNode', 'ctxNode', 'barNode',
+    'compressionValue', 'compressionFull', 'snapshotText', 'snapshotPercentText', 'snapshotTitle',
+    'formatPercent1', 'percentOneDecimal', 'normalizeSnapshots', 'ContextHealthPill',
     'usageTextParts', 'figuresTitle', 'messagesText', 'messagesTitle', 'compactTokens',
     'barSegments', 'compositionTitle', 'occupancyTitle',
-    'renderHealthBody', 'renderPanel', 'compressionRow', 'ContextHealthSettings', 'SETTINGS_CSS',
+    'renderHealthBody', 'renderPanel', 'compressionRow', 'ContextHealthSettings', 'ContextHealthSettingSwitch',
+    'SETTINGS_CSS', 'SETTING_ROWS', 'HIDE_BUILTIN_METER_CSS',
     'compactionPoints', 'prunePoints',
     'effectiveRiskPoints', 'healthForRawRisk',
     'displayScore', 'formatScoreValue', 'levelForScore',
@@ -391,6 +397,20 @@ test('percentage switch reads Host config, not browser storage', () => {
   assert.equal(pure.showPercentFromConfig({ getSnapshot: () => { throw new Error('broken') } }), false)
 })
 
+test('built-in meter hide switch reads Host config and targets only the official composer meter', () => {
+  const pure = loadInstrumented()
+  assert.equal(pure.hideBuiltinMeterFromConfig(null), false)
+  assert.equal(pure.hideBuiltinMeterFromConfig({ getSnapshot: () => ({ status: 'loading' }) }), false)
+  assert.equal(pure.hideBuiltinMeterFromConfig({ getSnapshot: () => ({ status: 'ready', value: {} }) }), false)
+  assert.equal(pure.hideBuiltinMeterFromConfig({ getSnapshot: () => ({ status: 'ready', value: { hideBuiltinContextMeter: true } }) }), true)
+  assert.equal(pure.hideBuiltinMeterFromConfig({ getSnapshot: () => ({ status: 'ready', value: { hideBuiltinContextMeter: false } }) }), false)
+  assert.equal(pure.hideBuiltinMeterFromConfig({ getSnapshot: () => { throw new Error('broken') } }), false)
+  assert.ok(pure.HIDE_BUILTIN_METER_CSS.includes("[data-composer-dock] > span:not([data-context-health-pill]):has(> button[aria-haspopup='dialog'])"))
+  assert.ok(pure.HIDE_BUILTIN_METER_CSS.includes("[data-composer-dock] button[aria-label^='上下文已用 ']"))
+  assert.ok(pure.HIDE_BUILTIN_METER_CSS.includes("[data-composer-dock] button[aria-label$=' of context used']"))
+  assert.ok(CLIENT_SOURCE.includes("hideBuiltinMeter ? h('style', { key: 'hide-builtin-meter' }, HIDE_BUILTIN_METER_CSS) : null"))
+})
+
 // ---------------------------------------------------------------------------
 // Monotonic model: points, bands, scenarios, storage, partial data
 // ---------------------------------------------------------------------------
@@ -410,7 +430,7 @@ function model(pure, opts = {}) {
     ? opts.health
     : counts(opts.comp ?? 0, opts.prune ?? 0, opts.failed ?? 0, opts.removed ?? 0)
   const p = 'pressure' in opts ? opts.pressure : pressure(opts.p ?? 20)
-  return pure.deriveModel(health, p, opts.breakdown ?? null, opts.storedPeak ?? null)
+  return pure.deriveModel(health, p, opts.breakdown ?? null, opts.storedPeak ?? null, opts.snapshots)
 }
 const healthFromRaw = (raw) => raw <= 0 ? 100 : 100 * Math.exp(-Math.pow(raw / 60, 5 / 3))
 const closeTo = (actual, expected, message, eps = 0.005) => {
@@ -812,35 +832,66 @@ test('panel shell: sr-only title, health view only, no settings gear, close rema
   assert.equal(findAll(panel, (n) => hasClass(n, 'cth-setting-row')).length, 0)
 })
 
-test('plugin settings page: one switch, Host config mutation, and state feedback', async () => {
+test('plugin settings page: two switches, Host config mutations, and state feedback', async () => {
   const pure = loadInstrumented()
   const tZh = makeT(pure.zh)
   const ops = []
   const form = {
-    state: { status: 'ready', value: { showPercent: false }, writable: true, revision: 7 },
+    state: { status: 'ready', value: { showPercent: false, hideBuiltinContextMeter: true }, writable: true, revision: 7 },
     mutate: async (operations, revision) => { ops.push({ operations, revision }); return true },
   }
-  const settings = pure.ContextHealthSettings({ t: tZh, view: 'page', form })
-  assert.ok(settings.props['data-context-health-settings-page'] !== undefined)
-  const rows = findAll(settings, (n) => hasClass(n, 'cth-setting-row'))
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0].props.role, 'switch')
-  assert.equal(rows[0].props['aria-checked'], false)
-  assert.ok(rows[0].props['aria-describedby'].includes('cth-settings-desc-'))
-  assert.ok(textOf(settings).includes('在输入框下方显示占用百分比'))
-  assert.ok(textOf(settings).includes('打开后，输入框下方的药丸会多显示当前占用百分比'))
-  await rows[0].props.onClick()
+  const page = pure.ContextHealthSettings({ t: tZh, view: 'page', form })
+  assert.ok(page.props['data-context-health-settings-page'] !== undefined)
+  const rowNodes = findAll(page, (n) => n && n.type === pure.ContextHealthSettingSwitch && typeof n.props?.labelKey === 'string')
+  assert.equal(rowNodes.length, 2)
+  const renderRow = (field) => {
+    const node = rowNodes.find((n) => n.props.field === field)
+    assert.ok(node, `missing settings row ${field}`)
+    const tree = node.type(node.props)
+    return { tree, button: findAll(tree, (n) => hasClass(n, 'cth-setting-row'))[0] }
+  }
+
+  const pct = renderRow('showPercent')
+  assert.equal(pct.button.props.role, 'switch')
+  assert.equal(pct.button.props['aria-checked'], false)
+  assert.ok(pct.button.props['aria-describedby'].includes('cth-settings-desc-showPercent-'))
+  assert.equal(pct.button.props['data-context-health-setting-show-percent'], '')
+  assert.ok(textOf(pct.tree).includes('在输入框下方显示占用百分比'))
+  assert.ok(textOf(pct.tree).includes('打开后，输入框下方的药丸会多显示当前占用百分比'))
+  await pct.button.props.onClick()
+
+  const hide = renderRow('hideBuiltinContextMeter')
+  assert.equal(hide.button.props.role, 'switch')
+  assert.equal(hide.button.props['aria-checked'], true)
+  assert.ok(hide.button.props['aria-describedby'].includes('cth-settings-desc-hideBuiltinContextMeter-'))
+  assert.equal(hide.button.props['data-context-health-setting-hide-builtin-meter'], '')
+  assert.ok(textOf(hide.tree).includes('隐藏内置的上下文占用环'))
+  assert.ok(textOf(hide.tree).includes('上下文已用 x%'))
+  await hide.button.props.onClick()
+
   assert.equal(
     JSON.stringify(ops),
-    JSON.stringify([{ operations: [{ op: 'set', path: ['showPercent'], value: true }], revision: 7 }]),
+    JSON.stringify([
+      { operations: [{ op: 'set', path: ['showPercent'], value: true }], revision: 7 },
+      { operations: [{ op: 'set', path: ['hideBuiltinContextMeter'], value: false }], revision: 7 },
+    ]),
   )
+
   const onForm = {
-    state: { status: 'ready', value: { showPercent: true }, writable: true, revision: 8 },
+    state: { status: 'ready', value: { showPercent: true, hideBuiltinContextMeter: false }, writable: true, revision: 8 },
     mutate: async () => true,
   }
-  const on = pure.ContextHealthSettings({ t: tZh, view: 'page', form: onForm })
-  assert.equal(findAll(on, (n) => hasClass(n, 'cth-setting-row'))[0].props['aria-checked'], true)
-  assert.equal(pure.ContextHealthSettings({ t: tZh, view: 'summary', form }).type, 'span')
+  const onPage = pure.ContextHealthSettings({ t: tZh, view: 'page', form: onForm })
+  const onNodes = findAll(onPage, (n) => n && n.type === pure.ContextHealthSettingSwitch && typeof n.props?.field === 'string')
+  const checkedFor = (field) => {
+    const node = onNodes.find((n) => n.props.field === field)
+    return findAll(node.type(node.props), (n) => hasClass(n, 'cth-setting-row'))[0].props['aria-checked']
+  }
+  assert.equal(checkedFor('showPercent'), true)
+  assert.equal(checkedFor('hideBuiltinContextMeter'), false)
+  const summary = pure.ContextHealthSettings({ t: tZh, view: 'summary', form })
+  assert.equal(summary.type, 'span')
+  assert.ok(textOf(summary).includes('隐藏内置的上下文占用环'))
 })
 
 test('README stays a focused user guide and documents the monotonic model and limits', () => {
@@ -860,4 +911,328 @@ test('README stays a focused user guide and documents the monotonic model and li
   for (const banned of ['95%', '41–59', '加权健康分', '权重 60', '- 加权', '100% 占用无历史时正好 40', '已封顶', '下限 0', '健康分仍为 0', '原始扣分 ≤ 75', '1 轮=警戒、2 轮=新会话', '齿轮', '轮段占用', '峰值溢出', '0/8/16/25', 'dsh-context-health.segment']) {
     assert.equal(readme.includes(banned), false, `README must not retain old model phrase ${banned}`)
   }
+})
+
+// ---------------------------------------------------------------------------
+// Window share on the compression line
+// ---------------------------------------------------------------------------
+
+test('compression line: pruned share of the window is appended in zh/en and reused by aria/titles', () => {
+  const pure = loadInstrumented()
+  const tZh = makeT(pure.zh)
+  const tEn = makeT(pure.en)
+  // 109,052 / 1,048,576 = 10.4000…% → one decimal 10.4%.
+  const live = model(pure, {
+    p: 41, comp: 2, prune: 47, failed: 1, removed: 109_052,
+    breakdown: { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 },
+  })
+  assert.equal(live.prunedRemovedPercent, 10.4)
+  assert.equal(pure.compressionValue(live, tZh), '整段 2 轮 · 删减 47 条（占窗口约 10.4%） · 失败 1（不计入）')
+  assert.equal(pure.compressionValue(live, tEn), 'whole-span ×2 · pruning ×47 (about 10.4% of the window) · failed ×1 (not counted)')
+  assert.equal(pure.compressionFull(live, tZh), pure.compressionValue(live, tZh))
+
+  // Panel row text and its hover title both carry the share.
+  const row = pure.compressionRow(live, tZh)
+  assert.equal(textOf(row), '压缩整段 2 轮 · 删减 47 条（占窗口约 10.4%） · 失败 1（不计入）')
+  assert.equal(row.props.title, '整段 2 轮 · 删减 47 条（占窗口约 10.4%） · 失败 1（不计入）')
+  assert.ok(textOf(pure.compressionRow(live, tEn)).includes('pruning ×47 (about 10.4% of the window)'))
+  // scoreTitle (verdict title + alert title) uses the same percentage.
+  assert.equal(
+    pure.scoreTitle(live, tZh),
+    `健康分 ${pure.formatScoreValue(live.score)}/100 · 整段压缩 2 轮 · 删减 47 条（占窗口约 10.4%）`,
+  )
+  assert.ok(pure.scoreTitle(live, tEn).includes('pruning 47 items (about 10.4% of the window)'))
+  assert.ok(String(pure.verdictNode(live, tZh, renderSeat()).props.title).includes('删减 47 条（占窗口约 10.4%）'))
+  // Pill aria and the panel's hidden aria copy use compressionFull.
+  const aria = pure.buildPillAria(live, tZh, false)
+  assert.ok(aria.includes('压缩：整段 2 轮 · 删减 47 条（占窗口约 10.4%） · 失败 1（不计入）'))
+  assert.ok(pure.buildPillAria(live, tEn, false).includes('pruning ×47 (about 10.4% of the window)'))
+
+  // Rounding to exactly one decimal (9.5367… → 9.5; 0.0953… → 0.0).
+  const rounded = model(pure, { p: 20, comp: 1, prune: 1, removed: 100_000 })
+  assert.equal(rounded.prunedRemovedPercent, 9.5)
+  assert.ok(pure.compressionValue(rounded, tZh).includes('（占窗口约 9.5%）'))
+  const tiny = model(pure, { p: 20, prune: 1, removed: 100 })
+  assert.equal(tiny.prunedRemovedPercent, 0)
+  assert.ok(pure.compressionValue(tiny, tZh).includes('（占窗口约 0.0%）'))
+  assert.equal(pure.formatPercent1(10.4), '10.4')
+})
+
+test('compression line keeps the old wording without a window or without pruning', () => {
+  const pure = loadInstrumented()
+  const tZh = makeT(pure.zh)
+  const tEn = makeT(pure.en)
+  const health = counts(2, 47, 1, 109_052)
+  // Removed tokens exist but the current window is unknown: never invent a share.
+  const noWindow = pure.deriveModel(health, { pressureTokens: 333_000 }, null, null)
+  assert.equal(noWindow.contextWindow, null)
+  assert.equal(noWindow.prunedRemovedPercent, null)
+  assert.equal(pure.compressionValue(noWindow, tZh), '整段 2 轮 · 删减 47 条 · 失败 1（不计入）')
+  assert.equal(pure.compressionValue(noWindow, tEn), 'whole-span ×2 · pruning ×47 · failed ×1 (not counted)')
+  assert.equal(pure.compressionValue(noWindow, tZh).includes('占窗口'), false)
+  assert.equal(pure.buildPillAria(noWindow, tZh, false).includes('占窗口'), false)
+  assert.equal(pure.scoreTitle(noWindow, tZh), '暂不评分（数据未齐）')
+
+  // Whole-span rounds only: there is no pruning clause to attach a share to.
+  const noPrune = model(pure, { p: 41, comp: 2 })
+  assert.equal(noPrune.prunedRemovedPercent, null)
+  assert.equal(pure.compressionValue(noPrune, tZh), '整段 2 轮')
+  assert.equal(pure.scoreTitle(noPrune, tZh).includes('占窗口'), false)
+  assert.equal(pure.compressionValue(noPrune, tEn), 'whole-span ×2')
+
+  // No recorded events keeps the existing "无" copy.
+  const none = model(pure, { p: 41 })
+  assert.equal(pure.compressionValue(none, tZh), '无')
+  assert.equal(pure.compressionValue(none, tEn), 'None')
+
+  // A pruning count whose net removed tokens are still zero is a real 0.0%.
+  const zeroRemoved = model(pure, { p: 41, prune: 3, removed: 0 })
+  assert.equal(zeroRemoved.prunedRemovedPercent, 0)
+  assert.equal(pure.compressionValue(zeroRemoved, tZh), '删减 3 条（占窗口约 0.0%）')
+})
+
+// ---------------------------------------------------------------------------
+// Compaction snapshot detail row
+// ---------------------------------------------------------------------------
+
+const SNAPSHOT_BREAKDOWN = { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 }
+const SNAPSHOT_MODEL_BASE = {
+  p: 41, comp: 2, prune: 47, removed: 109_052,
+  breakdown: SNAPSHOT_BREAKDOWN,
+}
+
+test('snapshot model: sum, one-decimal share, compact text, and defensive normalization', () => {
+  const pure = loadInstrumented()
+  const live = model(pure, {
+    ...SNAPSHOT_MODEL_BASE,
+    snapshots: { snapshots: [{ seq: 5, tokens: 5_000 }, { seq: 9, tokens: 2_340 }] },
+  })
+  assert.equal(live.snapshotTokens, 7_340, 'sum of all retained snapshots')
+  // 7,340 / 1,048,576 = 0.7000…% → 0.7% (one decimal keeps small values useful).
+  assert.equal(live.snapshotPercent, 0.7)
+  assert.equal(pure.snapshotText(live), '~7.3K')
+  assert.equal(pure.snapshotPercentText(live), '0.7%')
+  assert.equal(pure.snapshotTitle(live, makeT(pure.zh)), '压缩快照约 7.3K（精确值 7,340，占窗口 0.7%）')
+  assert.equal(pure.snapshotTitle(live, makeT(pure.en)), 'Compaction snapshot ~7.3K (exactly 7,340, 0.7% of the window)')
+  assert.equal(pure.snapshotText(live), '~7.3K', 'uses compactTokens')
+
+  // A real empty list is 0% / ~0; a missing or malformed projection is — / —.
+  const empty = model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: { snapshots: [] } })
+  assert.equal(empty.snapshotTokens, 0)
+  assert.equal(empty.snapshotPercent, 0)
+  assert.equal(pure.snapshotPercentText(empty), '0%')
+  assert.equal(pure.snapshotText(empty), '~0')
+  assert.equal(pure.snapshotTitle(empty, makeT(pure.zh)), '压缩快照约 0（精确值 0，占窗口 0%）')
+
+  for (const bad of [
+    undefined, null, {}, { snapshots: null }, { snapshots: {} }, { snapshots: [null] },
+    { snapshots: ['x'] }, { snapshots: [{ seq: 1 }] }, { snapshots: [{ tokens: 1 }] },
+    { snapshots: [{ seq: -1, tokens: 5 }] }, { snapshots: [{ seq: 1, tokens: -5 }] },
+    { snapshots: [{ seq: 1, tokens: '5' }] }, { snapshots: [{ seq: 1.5, tokens: 5 }] },
+  ]) {
+    const broken = model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: bad })
+    assert.equal(broken.snapshotTokens, null, `malformed snapshot projection ${JSON.stringify(bad)} must be untrusted`)
+    assert.equal(broken.snapshotPercent, null)
+    assert.equal(pure.snapshotText(broken), '—')
+    assert.equal(pure.snapshotPercentText(broken), '—')
+    assert.equal(pure.snapshotTitle(broken, makeT(pure.zh)), undefined)
+  }
+  // deriveModel called the old way (4 arguments) treats snapshots as absent.
+  const oldCall = pure.deriveModel(counts(2, 47, 1, 109_052), pressure(41), SNAPSHOT_BREAKDOWN, null)
+  assert.equal(oldCall.snapshotTokens, null)
+  assert.equal(oldCall.snapshotPercent, null)
+
+  // No pruning estimate without a window: token sum still shows, share does not.
+  const noWindow = pure.deriveModel(counts(2, 47, 1, 109_052), { pressureTokens: 333_000 }, SNAPSHOT_BREAKDOWN, null, {
+    snapshots: [{ seq: 5, tokens: 5_000 }],
+  })
+  assert.equal(noWindow.snapshotTokens, 5_000)
+  assert.equal(noWindow.snapshotPercent, null)
+  assert.equal(pure.snapshotText(noWindow), '~5K')
+  assert.equal(pure.snapshotPercentText(noWindow), '—')
+
+  // Small values keep one decimal; a nonzero snapshot that rounds to 0 shows 0.0%.
+  const small = model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: { snapshots: [{ seq: 1, tokens: 1_000 }] } })
+  assert.equal(small.snapshotPercent, 0.1)
+  assert.equal(pure.snapshotPercentText(small), '0.1%')
+  const below = model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: { snapshots: [{ seq: 1, tokens: 100 }] } })
+  assert.equal(below.snapshotPercent, 0)
+  assert.equal(pure.snapshotPercentText(below), '0.0%')
+
+  // The share is a subset of messages, capped at 100% like messagesPercent.
+  const over = model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: { snapshots: [{ seq: 1, tokens: WINDOW * 2 }] } })
+  assert.equal(over.snapshotPercent, 100)
+  assert.equal(pure.snapshotPercentText(over), '100.0%')
+})
+
+test('snapshot row renders under 对话消息 with warn dot, same-level figures, and no bar segment', () => {
+  const pure = loadInstrumented()
+  const tZh = makeT(pure.zh)
+  const tEn = makeT(pure.en)
+  const live = model(pure, {
+    ...SNAPSHOT_MODEL_BASE,
+    snapshots: { snapshots: [{ seq: 5, tokens: 5_000 }, { seq: 9, tokens: 2_340 }] },
+  })
+  const ctx = pure.ctxNode(live, tZh)
+  const ctxText = textOf(ctx)
+  for (const phrase of ['已用', '~41%', '~430K', '/1M', '对话消息', '29%', '~307K', '压缩快照', '0.7%', '~7.3K']) {
+    assert.ok(ctxText.includes(phrase), `context should include ${phrase}: ${ctxText}`)
+  }
+  assert.ok(ctxText.indexOf('对话消息') < ctxText.indexOf('压缩快照'), 'snapshot line comes under messages')
+
+  const lines = findAll(ctx, (n) => hasClass(n, 'cth-msg-line'))
+  assert.equal(lines.length, 2, 'messages row + one snapshot detail row')
+  assert.equal(hasClass(lines[0], 'cth-snapshot-line'), false)
+  assert.ok(hasClass(lines[1], 'cth-snapshot-line'))
+  assert.equal(hasClass(lines[1], 'cth-msg-line'), true, 'same-level row uses the messages row layout')
+  assert.equal(textOf(lines[0]), '对话消息29%~307K', 'messages row is unchanged')
+
+  const snapshot = findAll(lines[1], (n) => hasClass(n, 'cth-snapshot'))[0]
+  assert.ok(snapshot, 'snapshot label span')
+  assert.equal(textOf(snapshot), '压缩快照0.7%~7.3K')
+  assert.ok(String(snapshot.props.title).includes('占窗口 0.7%'))
+  const swatch = findAll(lines[1], (n) => hasClass(n, 'cth-snapshot-swatch'))[0]
+  assert.ok(swatch && swatch.props['aria-hidden'] === true, 'decorative warn-tinted dot')
+  assert.equal(hasClass(swatch, 'cth-msg-swatch'), true, 'reuses the 6px swatch geometry')
+  assert.equal(pure.snapshotText(live), '~7.3K')
+
+  // English row.
+  const enText = textOf(pure.ctxNode(live, tEn))
+  for (const phrase of ['Messages', '29%', '~307K', 'Snapshot', '0.7%', '~7.3K']) {
+    assert.ok(enText.includes(phrase), `English context should include ${phrase}: ${enText}`)
+  }
+  assert.equal(enText.includes('S1'), false)
+  assert.equal(enText.includes('S2'), false)
+  assert.equal(enText.includes('round'), false, 'snapshot row must not mention compaction rounds')
+
+  // The bar is exactly the occupancy breakdown: no snapshot segment is added.
+  const bar = findAll(ctx, (n) => hasClass(n, 'cth-ctx-bar'))[0]
+  assert.equal(bar.props.children.length, 4, 'messages, system, tools and residual other only')
+  assert.deepEqual([...pure.barSegments(live).map((segment) => segment.key)], ['system', 'tools', 'messages', 'other'])
+  assert.equal(JSON.stringify(bar.props).includes('Snapshot'), false)
+  assert.equal(JSON.stringify(bar.props).includes('snapshot'), false)
+  const barTotal = pure.barSegments(live).reduce((sum, segment) => sum + segment.width, 0)
+  closeTo(barTotal, 41, 'bar widths still sum to occupancy', 1e-6)
+
+  // Empty snapshot list with a window: 0% / ~0 and the dot still present.
+  const emptyCtx = pure.ctxNode(model(pure, { ...SNAPSHOT_MODEL_BASE, snapshots: { snapshots: [] } }), tZh)
+  const emptyLine = findAll(emptyCtx, (n) => hasClass(n, 'cth-snapshot-line'))[0]
+  assert.equal(textOf(findAll(emptyLine, (n) => hasClass(n, 'cth-snapshot-percent'))[0]), '0%')
+  assert.equal(textOf(findAll(emptyLine, (n) => hasClass(n, 'cth-snapshot-value'))[0]), '~0')
+  assert.equal(findAll(emptyLine, (n) => hasClass(n, 'cth-snapshot-swatch')).length, 1)
+
+  // Missing/malformed projection: — / —, no swatch, marked missing.
+  const missingCtx = pure.ctxNode(pure.deriveModel(counts(2, 47, 1, 109_052), pressure(41), SNAPSHOT_BREAKDOWN, null, undefined), tZh)
+  const missingLine = findAll(missingCtx, (n) => hasClass(n, 'cth-snapshot-line'))[0]
+  assert.equal(Object.prototype.hasOwnProperty.call(missingLine.props, 'data-missing'), true)
+  assert.equal(findAll(missingLine, (n) => hasClass(n, 'cth-snapshot-swatch')).length, 0)
+  assert.equal(textOf(findAll(missingLine, (n) => hasClass(n, 'cth-snapshot-percent'))[0]), '—')
+  assert.equal(textOf(findAll(missingLine, (n) => hasClass(n, 'cth-snapshot-value'))[0]), '—')
+  assert.equal(findAll(missingLine, (n) => hasClass(n, 'cth-snapshot'))[0].props.title, undefined)
+
+  // The row is part of the ready panel body but never a top-level row.
+  const body = pure.renderHealthBody(live, tZh, renderSeat())
+  assert.equal(body.length, 4, 'verdict, evidence, compression, handoff')
+  assert.equal(findAll(body[1], (n) => hasClass(n, 'cth-snapshot-line')).length, 1)
+
+  // Warn token styling for the dot, with no literal colours.
+  assert.ok(CLIENT_SOURCE.includes('.cth-snapshot-swatch {'))
+  assert.ok(CLIENT_SOURCE.includes('background: var(--dsw-alias-state-warn-primary);'))
+  for (const phrase of ['压缩快照', 'Snapshot']) {
+    assert.ok(CLIENT_SOURCE.includes(`'panel.snapshotLabel': '${phrase}'`), `label copy ${phrase}`)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Pill hover tooltip removal
+// ---------------------------------------------------------------------------
+
+test('pill: native hover title is removed, aria-label stays, panel tooltips remain', () => {
+  const pure = loadInstrumented()
+  const tZh = makeT(pure.zh)
+  const rawHealth = counts(1, 38, 0, 100_000)
+  const rawPressure = pressure(41)
+  const rawBreakdown = { systemTokens: 1_940, toolsTokens: 9_663, messageTokens: 307_000 }
+  const rawSnapshots = { snapshots: [{ seq: 5, tokens: 7_340 }] }
+  const projections = {
+    contextHealth: rawHealth,
+    contextPressure: rawPressure,
+    contextBreakdown: rawBreakdown,
+    contextSnapshots: rawSnapshots,
+  }
+  const configForm = {
+    getSnapshot: () => ({ status: 'ready', value: { showPercent: false, hideBuiltinContextMeter: true } }),
+    subscribe: () => () => {},
+  }
+  const tree = pure.ContextHealthPill({
+    useProjection: (key) => projections[key],
+    useDocumentPortal: () => function Portal() { return null },
+    useInput: () => ({ phase: 'plain' }),
+    inputActions: null,
+    sessionId: 'session-1',
+    t: tZh,
+    configForm,
+  })
+  const pill = findAll(tree, (n) => n.type === 'button' && hasClass(n, 'cth-pill'))[0]
+  assert.ok(pill, 'pill button must render')
+  assert.equal(Object.prototype.hasOwnProperty.call(pill.props, 'title'), false, 'no native title tooltip on button.cth-pill')
+  assert.equal(pill.props.title, undefined)
+  assert.equal(typeof pill.props['aria-label'], 'string')
+  assert.ok(pill.props['aria-label'].includes('上下文健康'))
+  assert.ok(pill.props['aria-label'].includes('压缩：整段 1 轮 · 删减 38 条（占窗口约 9.5%）'))
+  assert.equal(pill.props['data-cth-pill'], '')
+
+  // The trigger source itself: aria-label stays, no title prop is declared.
+  const start = CLIENT_SOURCE.indexOf("const trigger = h('button', {")
+  const end = CLIENT_SOURCE.indexOf('h(HealthRing, { percent: model.score })', start)
+  assert.ok(start > 0 && end > start, 'trigger source anchors must exist')
+  const triggerSource = CLIENT_SOURCE.slice(start, end)
+  assert.ok(triggerSource.includes("'aria-label': ariaLabel"))
+  assert.equal(/\btitle\s*:/.test(triggerSource), false, 'trigger must not declare a title')
+
+  // Panel-internal tooltips stay: verdict, messages, snapshot, compression row,
+  // occupancy figures, and the close button.
+  const live = pure.deriveModel(rawHealth, rawPressure, rawBreakdown, null, rawSnapshots)
+  const panel = pure.renderPanel(live, tZh, renderSeat())
+  const titled = findAll(panel, (n) => n.props && typeof n.props.title === 'string' && n.props.title.length > 0)
+  assert.ok(titled.some((n) => hasClass(n, 'cth-verdict')), 'verdict title remains')
+  assert.ok(titled.some((n) => hasClass(n, 'cth-msg') && hasClass(n, 'cth-snapshot')), 'snapshot title remains')
+  assert.ok(titled.some((n) => hasClass(n, 'cth-compression')), 'compression row title remains')
+  assert.ok(titled.some((n) => hasClass(n, 'cth-ctx-percent')), 'occupancy title remains')
+  const close = findAll(panel, (n) => n.type === 'button' && hasClass(n, 'cth-icon-btn'))[0]
+  assert.ok(close && typeof close.props.title === 'string' && close.props.title.length > 0, 'close title remains')
+  assert.equal(findAll(panel, (n) => hasClass(n, 'cth-pill')).length, 0)
+})
+
+test('new copy and README describe the snapshot row, window share, and hover-title removal', () => {
+  const { dictionaries } = mountClient()
+  const { zh, en } = dictionaries[0].dicts
+  assert.equal(zh['panel.snapshotLabel'], '压缩快照')
+  assert.equal(en['panel.snapshotLabel'], 'Snapshot')
+  assert.equal(zh['compress.removedWindow'], '删减 {count} 条（占窗口约 {percent}%）')
+  assert.equal(en['compress.removedWindow'], 'pruning ×{count} (about {percent}% of the window)')
+  assert.ok(zh['score.titleWindow'].includes('（占窗口约 {percent}%）'))
+  assert.ok(en['score.titleWindow'].includes('(about {percent}% of the window)'))
+  assert.ok(zh['score.titlePartialWindow'].includes('（占窗口约 {percent}%）'))
+  assert.ok(en['score.titlePartialWindow'].includes('(about {percent}% of the window)'))
+  for (const key of ['panel.snapshotTitle', 'panel.snapshotTitlePercent', 'compress.removedWindow', 'score.titleWindow', 'score.titlePartialWindow']) {
+    assert.equal(key in zh, true, `zh must define ${key}`)
+    assert.equal(key in en, true, `en must define ${key}`)
+  }
+  const readme = read('README.md')
+  for (const phrase of ['压缩快照', '占窗口约 9.5%', 'contextSnapshots', 'compact-checkpoint', 'aria-label', '不进入健康分', '0% ~0', '— —']) {
+    assert.ok(readme.includes(phrase), `README should describe ${phrase}`)
+  }
+  const zhMeta = readJson('locale/zh.json').meta.description
+  const enMeta = readJson('locale/en.json').meta.description
+  assert.ok(zhMeta.includes('压缩快照'))
+  assert.ok(enMeta.includes('compaction snapshot'))
+  assert.equal(pkg.description.includes('压缩快照'), true)
+  // Host wiring: the new unit is imported and registered beside contextHealth.
+  const index = read('index.js')
+  assert.ok(index.includes("import { contextHealthProjection, contextSnapshotsProjection } from './fold.js'"))
+  assert.ok(index.includes('await ctx.sessionProjections.register(contextHealthProjection)'))
+  assert.ok(index.includes('await ctx.sessionProjections.register(contextSnapshotsProjection)'))
+  assert.ok(read('fold.js').includes("export const CONTEXT_SNAPSHOTS_KEY = 'contextSnapshots'"))
+  assert.ok(read('fold.js').includes("export const CONTEXT_SNAPSHOTS_STATE_VERSION = 1"))
 })
