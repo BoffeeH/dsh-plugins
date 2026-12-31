@@ -55,6 +55,19 @@
       },
       "versions": [
         {
+          "version": "1.6.0",
+          "publishTimestamp": 1798710571,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "3e8ac97e144ca3cbc589e6788a010d0358174207",
+            "path": "dsh-context-health"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
+        {
           "version": "1.5.0",
           "publishTimestamp": 1797788979,
           "source": {
@@ -252,6 +265,19 @@
         "directory": "dsh-config-sync"
       },
       "versions": [
+        {
+          "version": "0.9.0",
+          "publishTimestamp": 1798710571,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/BoffeeH/dsh-plugins",
+            "commit": "3371936d4de735974681a37b110eff5210f71935",
+            "path": "dsh-config-sync"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.3"
+          }
+        },
         {
           "version": "0.8.0",
           "publishTimestamp": 1798510078,
