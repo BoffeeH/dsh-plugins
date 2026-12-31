@@ -1,0 +1,9 @@
+This plugin includes a modified copy of @deepseek-ai/dsh-compaction-basic
+version 0.3.0-rc.3 (engine.js), Copyright (c) 2026 DeepSeek, licensed under
+the MIT License. The original license is retained in LICENSE.
+
+The fork keeps DSH's native summarization prompt, model routing, token-meter
+pricing, checkpoint format, tool-pair boundary validation, and transactional
+log events. Its changes are limited to snapshot-aware range selection,
+read-only earlier-snapshot context, explicit snapshot priority framing,
+per-snapshot size enforcement, and maxSnapshots consolidation.

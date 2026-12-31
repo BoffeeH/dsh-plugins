@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Snapshot-preserving compaction",
+    "description": "Retains each successful compaction summary as an in-context snapshot. Later compactions summarize only new conversation and leave earlier snapshots read-only; newer snapshots and later original messages win on conflict. Settings control the maximum number of snapshots and the per-snapshot token limit."
+  }
+}

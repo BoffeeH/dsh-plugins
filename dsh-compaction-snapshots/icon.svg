@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Compaction snapshots">
+  <!-- Retained history cards: earlier snapshots stay stacked, newest on top. -->
+  <path d="M10 10.5h16v5H10zM7.5 17h16v5h-16z" fill="none" stroke="#6E879D" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M12 23.5h16v5H12z" fill="#FFF4DE" stroke="#E39A2B" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M16 26h8" fill="none" stroke="#B76B13" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
