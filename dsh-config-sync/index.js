@@ -38,6 +38,23 @@ import {
 export const name = 'dsh-config-sync'
 export const inject = ['webServer', 'pluginManager', 'configEditor']
 
+// DSH injects the schemastery instance at runtime; plain `node --test` does not
+// have it. Keeping the fallback lets the Host logic and tests load without the
+// DSH runtime while still exposing a real plugin Config inside DSH.
+let Schema = null
+try {
+  const loaded = await import('@deepseek-ai/schemastery')
+  Schema = loaded?.default ?? loaded ?? null
+} catch {}
+
+export const Config = Schema
+  ? Schema.object({
+      excludePlugins: Schema.array(Schema.string())
+        .default(['@local/dsh-taskquad-todo'])
+        .description('不参与个人配置同步的插件包名：不检查、不保存、不安装；插件本身仍正常工作和启用。'),
+    })
+  : undefined
+
 const ROUTE_BASE = '/dsh-config-sync'
 const CONFIG_PATH = 'Config/sync.json'
 const GLOBAL_AGENTS_PATH = 'Config/AGENTS.md'
@@ -572,6 +589,21 @@ const DSH_TARGETS = {
 const PLUGIN_EXCLUSIONS = new Set([
   '@agents-anywhere/dsh-bridge-next',
 ])
+const DEFAULT_EXCLUDED_PLUGINS = ['@local/dsh-taskquad-todo']
+let configuredPluginExclusions = new Set(DEFAULT_EXCLUDED_PLUGINS)
+
+function normalizeExcludedPlugins(value) {
+  if (!Array.isArray(value)) return [...DEFAULT_EXCLUDED_PLUGINS]
+  return [...new Set(value
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean))]
+}
+
+function setConfiguredPluginExclusions(value) {
+  configuredPluginExclusions = new Set(normalizeExcludedPlugins(value))
+}
+
 const INFRASTRUCTURE_BUNDLES = new Set([
   '@deepseek-ai/dsh-base',
   '@deepseek-ai/dsh-web-app',
@@ -639,7 +671,7 @@ const PLUGIN_FIELD_LABELS = {
 
 function isManagedPluginBundle(bundle) {
   if (!bundle || typeof bundle.name !== 'string' || !bundle.name) return false
-  if (PLUGIN_EXCLUSIONS.has(bundle.name) || INFRASTRUCTURE_BUNDLES.has(bundle.name)) return false
+  if (PLUGIN_EXCLUSIONS.has(bundle.name) || configuredPluginExclusions.has(bundle.name) || INFRASTRUCTURE_BUNDLES.has(bundle.name)) return false
   if (bundle.installed === true) return true
   return bundle.official === true && bundle.optional === true && bundle.enabled === true && bundle.availability === 'installation'
 }
@@ -2750,7 +2782,7 @@ function requireMethod(req, res, method) {
 }
 
 export function apply(ctx, config = {}) {
-  void config
+  setConfiguredPluginExclusions(config?.excludePlugins)
   runtimeHome = ctx.profileContext?.home ?? null
   let applying = false
 
@@ -2918,5 +2950,7 @@ export {
   buildUploadManifest,
   executeAction,
   isManagedPluginBundle,
+  normalizeExcludedPlugins,
+  setConfiguredPluginExclusions,
   validateManifest,
 }

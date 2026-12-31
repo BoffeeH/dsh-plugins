@@ -1,11 +1,14 @@
 {
   "name": "@local/dsh-config-sync",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "在 DSH 里动态同步本机所有已安装的插件（含已关闭插件和同步器自身）及其设置，并维护 DSH 设置；确认后可保存到云端，缺失的插件可按云端配置安装并保持原来的开启/关闭状态，新装默认关闭，不静默覆盖。",
   "scripts": {
     "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.2 || >=3.18.6-alpha.2 <4.0.0"
   },
   "exports": {
     ".": "./index.js",

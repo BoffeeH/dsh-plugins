@@ -8,6 +8,8 @@ import {
   buildUploadManifest,
   executeAction,
   isManagedPluginBundle,
+  normalizeExcludedPlugins,
+  setConfiguredPluginExclusions,
 } from '../index.js'
 
 // readLocalDshSettings reads preference files from DSH_HOME. Point it at an
@@ -99,11 +101,27 @@ test('managed plugins include every installed plugin and the sync plugin itself,
   })), true)
 })
 
+test('default exclusion hides local taskQuad plugin; excludePlugins can override it', () => {
+  const taskQuad = bundle('@local/dsh-taskquad-todo', {
+    version: '0.2.0',
+    source: 'link:D:\\Tools\\projects\\taskQuad\\dsh-taskquad-todo',
+  })
+  assert.equal(isManagedPluginBundle(taskQuad), false)
+  assert.deepEqual(normalizeExcludedPlugins(undefined), ['@local/dsh-taskquad-todo'])
+  assert.deepEqual(normalizeExcludedPlugins([' @local/a ', '', 42, '@local/a']), ['@local/a'])
+
+  setConfiguredPluginExclusions([])
+  assert.equal(isManagedPluginBundle(taskQuad), true)
+  setConfiguredPluginExclusions(['@local/dsh-taskquad-todo'])
+  assert.equal(isManagedPluginBundle(taskQuad), false)
+})
+
 test('diff includes disabled local-only plugins and installs missing disabled plugins switched off', () => {
   const bundles = [
     bundle('@local/dsh-config-sync', { version: '0.8.0', title: '个人配置同步' }),
     bundle('@local/dsh-gitsnap', { version: '2.9.0', title: 'GitSnap 快照', source: 'link:D:\\tools\\dsh-gitsnap' }),
     bundle('@local/dsh-quick-switch', { version: '1.0.0', title: '快捷切换', source: 'link:D:\\tools\\dsh-quick-switch' }),
+    bundle('@local/dsh-taskquad-todo', { version: '0.2.0', title: '快速待办（taskQuad）', source: 'link:D:\\Tools\\projects\\taskQuad\\dsh-taskquad-todo' }),
     bundle('dsh-live-compact', { version: '1.2.2', enabled: false }),
     bundle('dsh-whale-widget', { version: '0.4.3', enabled: false }),
     bundle('@local/dsh-agent-live', { version: '0.11.0', title: '智能体直播', enabled: false }),
@@ -150,6 +168,7 @@ test('diff includes disabled local-only plugins and installs missing disabled pl
     assert.equal(row.remote, '云端未收录')
     assert.equal(result.actions.has(row.id), false)
   }
+  assert.equal(ids.some((id) => id.includes('@local/dsh-taskquad-todo')), false)
   assert.equal(byId.get('plugin:cloud-missing:@local/dsh-gitsnap').title, 'GitSnap 快照')
   assert.equal(byId.get('plugin:cloud-missing:dsh-live-compact').local, '1.2.2')
   assert.match(byId.get('plugin:cloud-missing:dsh-live-compact').subtitle, /已关闭/)
@@ -162,6 +181,7 @@ test('save publishes every installed plugin, including disabled ones and their s
     bundle('@local/dsh-config-sync', { version: '0.8.0', title: '个人配置同步' }),
     bundle('@local/dsh-gitsnap', { version: '2.9.0', title: 'GitSnap 快照' }),
     bundle('@local/dsh-quick-switch', { version: '1.0.0', title: '快捷切换' }),
+    bundle('@local/dsh-taskquad-todo', { version: '0.2.0', title: '快速待办（taskQuad）', source: 'link:D:\\Tools\\projects\\taskQuad\\dsh-taskquad-todo' }),
     bundle('@local/dsh-agent-live', { version: '0.11.0', title: '智能体直播', enabled: false }),
     bundle('dsh-live-compact', { version: '1.2.2', enabled: false }),
     bundle('dsh-whale-widget', { version: '0.4.3', enabled: false }),
@@ -225,6 +245,7 @@ test('save publishes every installed plugin, including disabled ones and their s
   assert.equal(byName.get('dsh-mobile-plugin').source.spec, 'dsh-mobile-plugin@0.5.222')
   assert.equal(byName.get('dshmarket').source.kind, 'official')
   assert.equal(next.plugins.some((plugin) => plugin.name === 'ghost-plugin'), false)
+  assert.equal(next.plugins.some((plugin) => plugin.name === '@local/dsh-taskquad-todo'), false)
   // A disabled plugin keeps its real configuration as well.
   assert.equal(next.pluginSettings['@local/dsh-agent-live'].theme, 'owl')
 
